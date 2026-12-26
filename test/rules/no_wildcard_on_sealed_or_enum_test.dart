@@ -1,0 +1,62 @@
+import 'package:apadmi_lints/src/rules/no_wildcard_on_sealed_or_enum.dart';
+import 'package:test_reflective_loader/test_reflective_loader.dart';
+
+import '../rule_test_support.dart';
+
+void main() {
+  defineReflectiveSuite(() => defineReflectiveTests(NoWildcardOnSealedOrEnumTest));
+}
+
+@reflectiveTest
+class NoWildcardOnSealedOrEnumTest extends ApadmiRuleTest {
+  @override
+  void setUp() {
+    rule = NoWildcardOnSealedOrEnum();
+    super.setUp();
+  }
+
+  Future<void> test_enumExpression() => check(r'''
+enum E { a, b }
+
+int f(E e) => switch (e) { E.a => 1, [!_!] => 2 };
+''');
+
+  Future<void> test_sealedStatement() => check(r'''
+sealed class S {}
+
+class A extends S {}
+
+class B extends S {}
+
+void f(S s) {
+  switch (s) {
+    case A():
+      print(1);
+    [!default!]:
+      print(2);
+  }
+}
+''');
+
+  Future<void> test_nullableEnum() => check(r'''
+enum E { a, b }
+
+int f(E? e) => switch (e) { E.a => 1, [!_!] => 2 };
+''');
+
+  Future<void> test_exhaustive_noLint() => check(r'''
+enum E { a, b }
+
+int f(E e) => switch (e) { E.a => 1, E.b => 2 };
+''');
+
+  Future<void> test_otherTypes_noLint() => check(r'''
+int f(int e) => switch (e) { 1 => 1, _ => 2 };
+''');
+
+  Future<void> test_guardedWildcard_noLint() => check(r'''
+enum E { a, b }
+
+int f(E e, bool x) => switch (e) { _ when x => 0, E.a => 1, E.b => 2 };
+''');
+}

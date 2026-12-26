@@ -29,6 +29,10 @@ abstract class StatelessWidget extends Widget {
 class Text extends Widget {
   const Text(String data);
 }
+''')..addFile('lib/widget_previews.dart', r'''
+base class Preview {
+  const Preview();
+}
 ''');
     super.setUp();
   }
@@ -178,5 +182,32 @@ class Widget {
 
 Widget buildHeader() => const Widget();
 ''');
+  }
+
+  void test_preview_noLint() async {
+    await assertNoDiagnostics(r'''
+import 'package:flutter/widget_previews.dart';
+import 'package:flutter/widgets.dart';
+
+final class ThemedPreview extends Preview {
+  const ThemedPreview();
+}
+
+@Preview()
+Widget preview() => const Text('preview');
+
+@ThemedPreview()
+Widget themedPreview() => const Text('preview');
+''');
+  }
+
+  void test_testDirectory_noLint() async {
+    final path = '$testPackageRootPath/test/helper_test.dart';
+    newFile(path, r'''
+import 'package:flutter/widgets.dart';
+
+Widget buildSubject() => const Text('subject');
+''');
+    await assertNoDiagnosticsInFile(path);
   }
 }

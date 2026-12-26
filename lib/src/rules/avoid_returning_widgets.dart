@@ -6,6 +6,7 @@ import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:analyzer/dart/element/element.dart';
 import 'package:analyzer/dart/element/type.dart';
 import 'package:analyzer/error/error.dart';
+import 'package:apadmi_lints/src/utils.dart';
 
 class AvoidReturningWidgets extends AnalysisRule {
   AvoidReturningWidgets()
@@ -32,6 +33,10 @@ class AvoidReturningWidgets extends AnalysisRule {
     RuleVisitorRegistry registry,
     RuleContext context,
   ) {
+    // Test helpers don't benefit from the rebuild optimizations the rule is about.
+    if (context.isInTestDirectory) {
+      return;
+    }
     final visitor = _Visitor(this);
     registry.addFunctionDeclaration(this, visitor);
     registry.addMethodDeclaration(this, visitor);
@@ -52,7 +57,7 @@ class _Visitor extends SimpleAstVisitor<void> {
     if (element == null) {
       return;
     }
-    if (_isWidgetType(element.returnType)) {
+    if (_isWidgetType(element.returnType) && !_isPreview(element)) {
       rule.reportAtToken(node.name);
     }
   }
@@ -71,10 +76,16 @@ class _Visitor extends SimpleAstVisitor<void> {
     if (element.metadata.hasOverride) {
       return;
     }
-    if (_isWidgetType(element.returnType)) {
+    if (_isWidgetType(element.returnType) && !_isPreview(element)) {
       rule.reportAtToken(node.name);
     }
   }
+
+  // The widget previewer requires functions that return a widget.
+  bool _isPreview(ExecutableElement element) => element.metadata.annotations.any((annotation) {
+    final type = annotation.computeConstantValue()?.type;
+    return isOrExtends(type, 'Preview', flutterPackages) || isOrExtends(type, 'MultiPreview', flutterPackages);
+  });
 
   bool _isWidgetType(DartType type) {
     if (type is! InterfaceType) {

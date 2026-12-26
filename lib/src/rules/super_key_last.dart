@@ -1,0 +1,39 @@
+import 'package:analyzer/analysis_rule/analysis_rule.dart';
+import 'package:analyzer/analysis_rule/rule_context.dart';
+import 'package:analyzer/analysis_rule/rule_visitor_registry.dart';
+import 'package:analyzer/dart/ast/ast.dart';
+import 'package:analyzer/dart/ast/visitor.dart';
+import 'package:analyzer/error/error.dart';
+
+class SuperKeyLast extends AnalysisRule {
+  SuperKeyLast()
+    : super(name: 'super_key_last', description: "Put 'super.key' after the widget's own constructor parameters.");
+
+  static const code = LintCode(
+    'super_key_last',
+    "'super.key' comes before the widget's own parameters.",
+    correctionMessage: "Try moving 'super.key' to the end of the parameter list.",
+  );
+
+  @override
+  LintCode get diagnosticCode => code;
+
+  @override
+  void registerNodeProcessors(RuleVisitorRegistry registry, RuleContext context) =>
+      registry.addConstructorDeclaration(this, _Visitor(this));
+}
+
+class _Visitor extends SimpleAstVisitor<void> {
+  _Visitor(this.rule);
+
+  final AnalysisRule rule;
+
+  @override
+  void visitConstructorDeclaration(ConstructorDeclaration node) {
+    final parameters = node.parameters.parameters;
+    final index = parameters.indexWhere((it) => it is SuperFormalParameter && it.isNamed && it.name.lexeme == 'key');
+    if (index >= 0 && parameters.skip(index).any((it) => it is! SuperFormalParameter)) {
+      rule.reportAtNode(parameters[index]);
+    }
+  }
+}

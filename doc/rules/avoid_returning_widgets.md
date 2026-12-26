@@ -85,6 +85,9 @@ The rule does not report:
 
 - **Overridden members** such as `build` — overrides don't get to choose their
   own signature.
+- **Widget previews** — functions annotated with `@Preview` or a subclass of it have
+  to return a widget.
+- **Files in the `test` directory.**
 - **Setters and operators.**
 
 ## Usage

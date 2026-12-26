@@ -10,7 +10,7 @@ rules and escalates a number of important lints to analysis errors.
 
    ```yaml
    dev_dependencies:
-     apadmi_lints: ^3.0.0
+     apadmi_lints: ^3.1.0
    ```
 
 2. Include the rule set in your `analysis_options.yaml`:
@@ -24,7 +24,7 @@ rules and escalates a number of important lints to analysis errors.
 
    ```yaml
    plugins:
-     apadmi_lints: ^3.0.0
+     apadmi_lints: ^3.1.0
    ```
 
    > **Note:** the `plugins` section cannot be inherited through `include`, so
@@ -50,8 +50,8 @@ native analyzer plugin.
 Flags helper functions, methods, and getters that return `Widget` (or a
 subtype). Returning widgets from helpers hides part of the widget tree from
 Flutter, hurting rebuild granularity, const-ability, and DevTools inspection.
-Extract a `StatelessWidget` subclass instead. Overrides such as `build` are
-exempt.
+Extract a `StatelessWidget` subclass instead. Overrides such as `build`, widget
+previews and test files are exempt.
 
 ```dart
 // Bad
@@ -69,6 +69,40 @@ class _Header extends StatelessWidget {
 
 See the [full rule documentation](doc/rules/avoid_returning_widgets.md) for
 do/don't examples, the rationale, and how to suppress or disable the rule.
+
+### Opt-in rules
+
+These rules are disabled by default. Enable the ones you want under `diagnostics`:
+
+```yaml
+plugins:
+  apadmi_lints:
+    version: ^3.1.0
+    diagnostics:
+      emit_after_await_without_is_closed: true
+      log_error_and_stack: true
+```
+
+| Rule | Description |
+|---|---|
+| [avoid_silent_catch](doc/rules/avoid_silent_catch.md) | Log, rethrow or use a caught error instead of silently ignoring it. |
+| [emit_after_await_without_is_closed](doc/rules/emit_after_await_without_is_closed.md) | Check `isClosed` before emitting after an `await`. |
+| [icon_button_needs_tooltip](doc/rules/icon_button_needs_tooltip.md) | Give icon buttons a tooltip or semantic label. |
+| [image_network_needs_builders](doc/rules/image_network_needs_builders.md) | Handle the loading and error states of `Image.network`. |
+| [log_error_and_stack](doc/rules/log_error_and_stack.md) | Pass the caught error and its stack trace to the logger as separate arguments. |
+| [logger_name_matches_class](doc/rules/logger_name_matches_class.md) | Name a logger after the class that owns it, so its output is easy to find. |
+| [no_flutter_widgets_in_cubit](doc/rules/no_flutter_widgets_in_cubit.md) | Keep cubits and blocs free of widgets. |
+| [no_trailing_comments](doc/rules/no_trailing_comments.md) | Put comments on their own line, above the code. |
+| [no_wildcard_on_sealed_or_enum](doc/rules/no_wildcard_on_sealed_or_enum.md) | List every case when switching over your own enums and sealed classes. |
+| [prefer_list_builder](doc/rules/prefer_list_builder.md) | Build the items of a dynamic list lazily. |
+| [sealed_cubit_state](doc/rules/sealed_cubit_state.md) | Make the base class of a cubit or bloc state sealed. |
+| [super_key_last](doc/rules/super_key_last.md) | Put `super.key` after the widget's own constructor parameters. |
+
+### Running the custom rules in CI
+
+Use `dart analyze --fatal-infos` from the root of the project. On current Flutter versions `flutter analyze`
+silently leaves out the diagnostics of analyzer plugins
+([flutter/flutter#193203](https://github.com/flutter/flutter/issues/193203)).
 
 Known issue: on some Dart SDK versions, `dart analyze` on the command line
 prints non-plugin diagnostics twice while a plugin is enabled
@@ -169,6 +203,7 @@ documentation, which explains the rule and includes good/bad examples.
 - [unawaited_futures](https://dart.dev/tools/linter-rules/unawaited_futures)
 - [unnecessary_await_in_return](https://dart.dev/tools/linter-rules/unnecessary_await_in_return)
 - [unnecessary_breaks](https://dart.dev/tools/linter-rules/unnecessary_breaks)
+- [unnecessary_ignore](https://dart.dev/tools/linter-rules/unnecessary_ignore)
 - [unnecessary_lambdas](https://dart.dev/tools/linter-rules/unnecessary_lambdas)
 - [unnecessary_library_directive](https://dart.dev/tools/linter-rules/unnecessary_library_directive)
 - [unnecessary_null_aware_operator_on_extension_on_nullable](https://dart.dev/tools/linter-rules/unnecessary_null_aware_operator_on_extension_on_nullable)
@@ -176,6 +211,7 @@ documentation, which explains the rule and includes good/bad examples.
 - [unnecessary_parenthesis](https://dart.dev/tools/linter-rules/unnecessary_parenthesis)
 - [unnecessary_raw_strings](https://dart.dev/tools/linter-rules/unnecessary_raw_strings)
 - [unnecessary_statements](https://dart.dev/tools/linter-rules/unnecessary_statements)
+- [unnecessary_unawaited](https://dart.dev/tools/linter-rules/unnecessary_unawaited)
 - [unreachable_from_main](https://dart.dev/tools/linter-rules/unreachable_from_main)
 - [use_colored_box](https://dart.dev/tools/linter-rules/use_colored_box)
 - [use_decorated_box](https://dart.dev/tools/linter-rules/use_decorated_box)
