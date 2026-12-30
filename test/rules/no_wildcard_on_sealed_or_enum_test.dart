@@ -12,6 +12,7 @@ class NoWildcardOnSealedOrEnumTest extends ApadmiRuleTest {
   @override
   void setUp() {
     rule = NoWildcardOnSealedOrEnum();
+    newPackage('other').addFile('lib/e.dart', 'enum E { a, b }');
     super.setUp();
   }
 
@@ -58,5 +59,30 @@ int f(int e) => switch (e) { 1 => 1, _ => 2 };
 enum E { a, b }
 
 int f(E e, bool x) => switch (e) { _ when x => 0, E.a => 1, E.b => 2 };
+''');
+
+  Future<void> test_ownTypeInTestDirectory() {
+    newFile('$testPackageLibPath/e.dart', 'enum E { a, b }');
+    return check(path: 'test/a_test.dart', r'''
+import 'package:test/e.dart';
+
+int f(E e) => switch (e) { E.a => 1, [!_!] => 2 };
+''');
+  }
+
+  Future<void> test_typeDeclaredInTestDirectory() => check(path: 'test/a_test.dart', r'''
+enum E { a, b }
+
+int f(E e) => switch (e) { E.a => 1, [!_!] => 2 };
+''');
+
+  Future<void> test_sdkTypeInTestDirectory_noLint() => check(path: 'test/a_test.dart', r'''
+int f(num e) => switch (e) { int() => 1, _ => 2 };
+''');
+
+  Future<void> test_otherPackage_noLint() => check(r'''
+import 'package:other/e.dart';
+
+int f(E e) => switch (e) { E.a => 1, _ => 2 };
 ''');
 }

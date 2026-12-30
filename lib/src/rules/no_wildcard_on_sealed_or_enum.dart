@@ -6,7 +6,6 @@ import 'package:analyzer/dart/ast/token.dart';
 import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:analyzer/dart/element/element.dart';
 import 'package:analyzer/error/error.dart';
-import 'package:apadmi_lints/src/utils.dart';
 
 class NoWildcardOnSealedOrEnum extends AnalysisRule {
   NoWildcardOnSealedOrEnum()
@@ -64,8 +63,14 @@ class _Visitor extends SimpleAstVisitor<void> {
     final element = value.staticType?.element;
     final isExhaustive = element is EnumElement || element is ClassElement && element.isSealed;
     // Types from other packages can get new cases in an update, which shouldn't break the build.
-    if (isExhaustive && packageOf(element) == packageOf(context.libraryElement)) {
+    if (isExhaustive && _isOwnType(element)) {
       rule.reportAtToken(token, arguments: [element!.name!]);
     }
+  }
+
+  // Compares by file, because libraries in test/ and bin/ don't have a package URI.
+  bool _isOwnType(Element? element) {
+    final source = element?.library?.firstFragment.source;
+    return source != null && (context.package?.contains(source) ?? false);
   }
 }
