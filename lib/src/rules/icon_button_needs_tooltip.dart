@@ -41,7 +41,9 @@ class _Visitor extends SimpleAstVisitor<void> {
       return;
     }
     final finder = _LabelFinder();
-    node.argumentList.accept(finder);
+    for (final name in const ['icon', 'selectedIcon']) {
+      node.argumentList.named(name)?.accept(finder);
+    }
     if (!finder.found && !_isLabelledByAncestor(node)) {
       rule.reportAtNode(node.constructorName);
     }

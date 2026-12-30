@@ -55,7 +55,7 @@ class Icon extends Widget {
 }
 
 class IconButton extends Widget {
-  const IconButton({required Widget icon, String? tooltip, void Function()? onPressed});
+  const IconButton({required Widget icon, Widget? selectedIcon, String? tooltip, void Function()? onPressed});
   const IconButton.filled({required Widget icon, String? tooltip});
 }
 

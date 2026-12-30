@@ -33,6 +33,14 @@ import 'package:flutter/widgets.dart';
 Widget f() => Semantics(button: true, child: [!IconButton!](icon: Icon(1)));
 ''');
 
+  Future<void> test_textInCallback() => check(r'''
+import 'package:flutter/widgets.dart';
+
+void show(Widget widget) {}
+
+Widget f() => [!IconButton!](icon: Icon(1), onPressed: () => show(Text('Are you sure?')));
+''');
+
   Future<void> test_tooltip_noLint() => check(r'''
 import 'package:flutter/widgets.dart';
 
@@ -43,6 +51,18 @@ Widget f() => IconButton(icon: Icon(1), tooltip: 'Close');
 import 'package:flutter/widgets.dart';
 
 Widget f() => IconButton(icon: Icon(1, semanticLabel: 'Close'));
+''');
+
+  Future<void> test_selectedIconLabel_noLint() => check(r'''
+import 'package:flutter/widgets.dart';
+
+Widget f() => IconButton(icon: Icon(1), selectedIcon: Icon(2, semanticLabel: 'Close'));
+''');
+
+  Future<void> test_textAsIcon_noLint() => check(r'''
+import 'package:flutter/widgets.dart';
+
+Widget f() => IconButton(icon: Text('NL'));
 ''');
 
   Future<void> test_semanticsAncestor_noLint() => check(r'''
