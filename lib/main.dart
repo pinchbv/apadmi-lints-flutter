@@ -7,6 +7,7 @@ import 'package:apadmi_lints/src/rules/icon_button_needs_tooltip.dart';
 import 'package:apadmi_lints/src/rules/image_network_needs_builders.dart';
 import 'package:apadmi_lints/src/rules/log_error_and_stack.dart';
 import 'package:apadmi_lints/src/rules/logger_name_matches_class.dart';
+import 'package:apadmi_lints/src/rules/no_exports.dart';
 import 'package:apadmi_lints/src/rules/no_flutter_widgets_in_cubit.dart';
 import 'package:apadmi_lints/src/rules/no_trailing_comments.dart';
 import 'package:apadmi_lints/src/rules/no_wildcard_on_sealed_or_enum.dart';
@@ -32,6 +33,7 @@ class ApadmiLintsPlugin extends Plugin {
       ImageNetworkNeedsBuilders(),
       LogErrorAndStack(),
       LoggerNameMatchesClass(),
+      NoExports(),
       NoFlutterWidgetsInCubit(),
       NoTrailingComments(),
       NoWildcardOnSealedOrEnum(),

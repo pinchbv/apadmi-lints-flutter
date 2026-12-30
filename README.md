@@ -91,6 +91,7 @@ plugins:
 | [image_network_needs_builders](doc/rules/image_network_needs_builders.md) | Handle the loading and error states of `Image.network`. |
 | [log_error_and_stack](doc/rules/log_error_and_stack.md) | Pass the caught error and its stack trace to the logger as separate arguments. |
 | [logger_name_matches_class](doc/rules/logger_name_matches_class.md) | Name a logger after the class that owns it, so its output is easy to find. |
+| [no_exports](doc/rules/no_exports.md) | Import the file that declares the code, instead of a barrel file. |
 | [no_flutter_widgets_in_cubit](doc/rules/no_flutter_widgets_in_cubit.md) | Keep cubits and blocs free of widgets. |
 | [no_trailing_comments](doc/rules/no_trailing_comments.md) | Put comments on their own line, above the code. |
 | [no_wildcard_on_sealed_or_enum](doc/rules/no_wildcard_on_sealed_or_enum.md) | List every case when switching over your own enums and sealed classes. |

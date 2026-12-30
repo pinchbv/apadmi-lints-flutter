@@ -13,14 +13,15 @@ abstract class ApadmiRuleTest extends AnalysisRuleTest {
     super.setUp();
   }
 
-  /// Checks that the rule reports exactly the parts of [code] marked with `[!` and `!]`.
-  Future<void> check(String code) async {
+  /// Checks that the rule reports exactly the parts of [code] marked with `[!` and `!]`, in a file at [path].
+  Future<void> check(String code, {String path = 'lib/test.dart'}) async {
     final expected = [
       for (final (index, match) in RegExp(r'\[!(.*?)!\]', dotAll: true).allMatches(code).indexed)
         lint(match.start - index * 4, match.group(1)!.length),
     ];
     final source = code.replaceAll('[!', '').replaceAll('!]', '');
-    await (expected.isEmpty ? assertNoDiagnostics(source) : assertDiagnostics(source, expected));
+    final file = newFile('$testPackageRootPath/$path', source);
+    await (expected.isEmpty ? assertNoDiagnosticsInFile(file.path) : assertDiagnosticsInFile(file.path, expected));
   }
 }
 
