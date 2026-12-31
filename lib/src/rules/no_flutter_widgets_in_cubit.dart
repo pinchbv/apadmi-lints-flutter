@@ -37,7 +37,13 @@ class _Visitor extends SimpleAstVisitor<void> {
 
   @override
   void visitCompilationUnit(CompilationUnit node) {
-    final classes = node.declarations.whereType<ClassDeclaration>().map((it) => it.declaredFragment!.element.thisType);
+    final classes = [
+      for (final declaration in node.declarations)
+        if (declaration is ClassDeclaration)
+          declaration.declaredFragment!.element.thisType
+        else if (declaration is MixinDeclaration)
+          declaration.declaredFragment!.element.thisType,
+    ];
     final hasCubit = classes.any((it) => !it.element.isPrivate && isOrExtends(it, 'BlocBase', blocPackages));
     if (!hasCubit || classes.any((it) => isOrExtends(it, 'Widget', flutterPackages))) {
       return;

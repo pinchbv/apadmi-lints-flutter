@@ -40,4 +40,21 @@ class C extends Cubit<int> {
 
 class W extends Widget {}
 ''');
+
+  Future<void> test_mixinOnCubit() => check(r'''
+import 'package:bloc/bloc.dart';
+import [!'package:flutter/widgets.dart'!];
+
+mixin M on Cubit<int> {
+  void f(BuildContext context) {}
+}
+''');
+
+  Future<void> test_otherMixin_noLint() => check(r'''
+import 'package:flutter/widgets.dart';
+
+mixin M {
+  void f(BuildContext context) {}
+}
+''');
 }
