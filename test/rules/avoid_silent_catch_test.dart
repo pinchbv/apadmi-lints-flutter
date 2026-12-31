@@ -389,4 +389,30 @@ Object? f(Object? cached) {
   return null;
 }
 ''');
+
+  Future<void> test_coreError() => check(r'''
+void run() {}
+
+int f() {
+  try {
+    run();
+    return 1;
+  } [!on!] Error {
+    return 0;
+  }
+}
+''');
+
+  Future<void> test_coreObject() => check(r'''
+void run() {}
+
+int f() {
+  try {
+    run();
+    return 1;
+  } [!on!] Object {
+    return 0;
+  }
+}
+''');
 }

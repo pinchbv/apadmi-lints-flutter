@@ -57,4 +57,16 @@ mixin M {
   void f(BuildContext context) {}
 }
 ''');
+
+  Future<void> test_materialUiAndCupertinoUi() => check(r'''
+import 'package:bloc/bloc.dart';
+import [!'package:cupertino_ui/cupertino_ui.dart'!];
+import [!'package:material_ui/material_ui.dart'!];
+
+class C extends Cubit<int> {
+  C() : super(0);
+
+  void f(IconButton button, CupertinoButton other) {}
+}
+''');
 }

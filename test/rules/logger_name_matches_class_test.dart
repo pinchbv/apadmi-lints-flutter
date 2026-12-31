@@ -79,4 +79,26 @@ class _SheetState extends BaseState<Model, Sheet> {
   final _log = Logger([!'Model'!]);
 }
 ''');
+
+  Future<void> test_mixin() => check(r'''
+import 'package:logging/logging.dart';
+
+mixin News {
+  final log = Logger([!'Other'!]);
+}
+''');
+
+  Future<void> test_mixin_noLint() => check(r'''
+import 'package:logging/logging.dart';
+
+mixin News {
+  final log = Logger('News');
+}
+''');
+
+  Future<void> test_topLevel_noLint() => check(r'''
+import 'package:logging/logging.dart';
+
+final log = Logger('anything');
+''');
 }

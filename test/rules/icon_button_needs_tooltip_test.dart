@@ -88,4 +88,44 @@ import 'package:flutter/widgets.dart';
 
 Widget f(String? tooltip) => IconButton(icon: Icon(1), tooltip: tooltip);
 ''');
+
+  Future<void> test_semanticsInIcon_noLint() => check(r'''
+import 'package:flutter/widgets.dart';
+
+Widget f() => IconButton(icon: Semantics(label: 'Close', child: Icon(1)));
+''');
+
+  Future<void> test_labelledAncestorOutsideCallback() => check(r'''
+import 'package:flutter/widgets.dart';
+
+class A extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) => [!IconButton!](icon: Icon(1));
+}
+
+Widget f() => Semantics(label: 'a', child: A());
+''');
+
+  Future<void> test_tooltipAncestor_noLint() => check(r'''
+import 'package:flutter/widgets.dart';
+
+Widget f() => Tooltip(message: 'Close', child: IconButton(icon: Icon(1)));
+''');
+
+  Future<void> test_semanticsLabel_noLint() => check(r'''
+import 'package:flutter/widgets.dart';
+
+class Svg extends Widget {
+  const Svg({String? semanticsLabel});
+}
+
+Widget f() => IconButton(icon: Svg(semanticsLabel: 'Close'));
+''');
+
+  Future<void> test_materialUi() => check(r'''
+import 'package:flutter/widgets.dart' hide IconButton;
+import 'package:material_ui/material_ui.dart';
+
+Widget f() => [!IconButton!](icon: Icon(1));
+''');
 }

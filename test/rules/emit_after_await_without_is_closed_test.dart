@@ -1464,4 +1464,360 @@ class C extends Cubit<int> {
   }
 }
 ''');
+
+  Future<void> test_ternaryGuard_noLint() => check(r'''
+import 'package:bloc/bloc.dart';
+
+Future<int> load() async => 1;
+
+class C extends Cubit<int> {
+  C() : super(0);
+
+  Future<void> f(int value, List<int> items, Stream<int> stream) async {
+    await load();
+    isClosed ? null : emit(1);
+  }
+}
+''');
+
+  Future<void> test_ternaryWrongBranch() => check(r'''
+import 'package:bloc/bloc.dart';
+
+Future<int> load() async => 1;
+
+class C extends Cubit<int> {
+  C() : super(0);
+
+  Future<void> f(int value, List<int> items, Stream<int> stream) async {
+    await load();
+    isClosed ? [!emit!](1) : null;
+  }
+}
+''');
+
+  Future<void> test_negatedTernaryGuard_noLint() => check(r'''
+import 'package:bloc/bloc.dart';
+
+Future<int> load() async => 1;
+
+class C extends Cubit<int> {
+  C() : super(0);
+
+  Future<void> f(int value, List<int> items, Stream<int> stream) async {
+    await load();
+    !isClosed ? emit(1) : null;
+  }
+}
+''');
+
+  Future<void> test_thisIsClosed_noLint() => check(r'''
+import 'package:bloc/bloc.dart';
+
+Future<int> load() async => 1;
+
+class C extends Cubit<int> {
+  C() : super(0);
+
+  Future<void> f(int value, List<int> items, Stream<int> stream) async {
+    await load();
+    if (this.isClosed) return;
+    emit(1);
+  }
+}
+''');
+
+  Future<void> test_thisIsClosedWrongBranch() => check(r'''
+import 'package:bloc/bloc.dart';
+
+Future<int> load() async => 1;
+
+class C extends Cubit<int> {
+  C() : super(0);
+
+  Future<void> f(int value, List<int> items, Stream<int> stream) async {
+    await load();
+    if (this.isClosed) [!emit!](1);
+  }
+}
+''');
+
+  Future<void> test_parenthesizedGuard_noLint() => check(r'''
+import 'package:bloc/bloc.dart';
+
+Future<int> load() async => 1;
+
+class C extends Cubit<int> {
+  C() : super(0);
+
+  Future<void> f(int value, List<int> items, Stream<int> stream) async {
+    await load();
+    if (!(isClosed)) emit(1);
+  }
+}
+''');
+
+  Future<void> test_returnIfClosedOrOther_noLint() => check(r'''
+import 'package:bloc/bloc.dart';
+
+Future<int> load() async => 1;
+
+class C extends Cubit<int> {
+  C() : super(0);
+
+  Future<void> f(int value, List<int> items, Stream<int> stream) async {
+    await load();
+    if (isClosed || value == 1) return;
+    emit(1);
+  }
+}
+''');
+
+  Future<void> test_returnIfClosedAndOther() => check(r'''
+import 'package:bloc/bloc.dart';
+
+Future<int> load() async => 1;
+
+class C extends Cubit<int> {
+  C() : super(0);
+
+  Future<void> f(int value, List<int> items, Stream<int> stream) async {
+    await load();
+    if (isClosed && value == 1) return;
+    [!emit!](1);
+  }
+}
+''');
+
+  Future<void> test_emitIfOpenOrOther() => check(r'''
+import 'package:bloc/bloc.dart';
+
+Future<int> load() async => 1;
+
+class C extends Cubit<int> {
+  C() : super(0);
+
+  Future<void> f(int value, List<int> items, Stream<int> stream) async {
+    await load();
+    if (!isClosed || value == 1) [!emit!](1);
+  }
+}
+''');
+
+  Future<void> test_whileOpen_noLint() => check(r'''
+import 'package:bloc/bloc.dart';
+
+Future<int> load() async => 1;
+
+class C extends Cubit<int> {
+  C() : super(0);
+
+  Future<void> f(int value, List<int> items, Stream<int> stream) async {
+    while (!isClosed) {
+      emit(1);
+      await load();
+    }
+  }
+}
+''');
+
+  Future<void> test_doWhileOpen() => check(r'''
+import 'package:bloc/bloc.dart';
+
+Future<int> load() async => 1;
+
+class C extends Cubit<int> {
+  C() : super(0);
+
+  Future<void> f(int value, List<int> items, Stream<int> stream) async {
+    do {
+      await load();
+      [!emit!](1);
+    } while (!isClosed);
+  }
+}
+''');
+
+  Future<void> test_afterDoWhileClosed_noLint() => check(r'''
+import 'package:bloc/bloc.dart';
+
+Future<int> load() async => 1;
+
+class C extends Cubit<int> {
+  C() : super(0);
+
+  Future<void> f(int value, List<int> items, Stream<int> stream) async {
+    do {
+      await load();
+    } while (isClosed);
+    emit(1);
+  }
+}
+''');
+
+  Future<void> test_doWhileCheckBeforeNextRound_noLint() => check(r'''
+import 'package:bloc/bloc.dart';
+
+Future<int> load() async => 1;
+
+class C extends Cubit<int> {
+  C() : super(0);
+
+  Future<void> f(int value, List<int> items, Stream<int> stream) async {
+    do {
+      emit(1);
+      await load();
+    } while (!isClosed);
+  }
+}
+''');
+
+  Future<void> test_awaitInForUpdater() => check(r'''
+import 'package:bloc/bloc.dart';
+
+Future<int> load() async => 1;
+
+class C extends Cubit<int> {
+  C() : super(0);
+
+  Future<void> f(int value, List<int> items, Stream<int> stream) async {
+    for (var i = 0; i < 3; i = await load()) {
+      [!emit!](1);
+    }
+  }
+}
+''');
+
+  Future<void> test_awaitForWithCheck_noLint() => check(r'''
+import 'package:bloc/bloc.dart';
+
+Future<int> load() async => 1;
+
+class C extends Cubit<int> {
+  C() : super(0);
+
+  Future<void> f(int value, List<int> items, Stream<int> stream) async {
+    await for (final x in stream) {
+      if (isClosed) return;
+      emit(x);
+    }
+  }
+}
+''');
+
+  Future<void> test_awaitForInTry() => check(r'''
+import 'package:bloc/bloc.dart';
+
+Future<int> load() async => 1;
+
+class C extends Cubit<int> {
+  C() : super(0);
+
+  Future<void> f(int value, List<int> items, Stream<int> stream) async {
+    try {
+      await for (final x in stream) {
+        print(x);
+      }
+    } catch (_) {
+      [!emit!](1);
+    }
+  }
+}
+''');
+
+  Future<void> test_syncForInTry_noLint() => check(r'''
+import 'package:bloc/bloc.dart';
+
+Future<int> load() async => 1;
+
+class C extends Cubit<int> {
+  C() : super(0);
+
+  Future<void> f(int value, List<int> items, Stream<int> stream) async {
+    try {
+      for (final x in items) {
+        print(x);
+      }
+    } catch (_) {
+      emit(1);
+    }
+  }
+}
+''');
+
+  Future<void> test_afterFinallyThatReturns_noLint() => check(r'''
+import 'package:bloc/bloc.dart';
+
+Future<int> load() async => 1;
+
+class C extends Cubit<int> {
+  C() : super(0);
+
+  Future<void> f(int value, List<int> items, Stream<int> stream) async {
+    try {
+      await load();
+    } finally {
+      return;
+    }
+  }
+}
+''');
+
+  Future<void> test_afterThrow_noLint() => check(r'''
+import 'package:bloc/bloc.dart';
+
+Future<int> load() async => 1;
+
+class C extends Cubit<int> {
+  C() : super(0);
+
+  Future<void> f(int value, List<int> items, Stream<int> stream) async {
+    if (value == 1) {
+      await load();
+      throw Exception();
+    }
+    emit(1);
+  }
+}
+''');
+
+  Future<void> test_afterRethrow_noLint() => check(r'''
+import 'package:bloc/bloc.dart';
+
+Future<int> load() async => 1;
+
+class C extends Cubit<int> {
+  C() : super(0);
+
+  Future<void> f(int value, List<int> items, Stream<int> stream) async {
+    try {
+      print(1);
+    } catch (_) {
+      await load();
+      rethrow;
+    }
+    emit(1);
+  }
+}
+''');
+
+  Future<void> test_defaultAfterChecks_noLint() => check(r'''
+import 'package:bloc/bloc.dart';
+
+Future<int> load() async => 1;
+
+class C extends Cubit<int> {
+  C() : super(0);
+
+  Future<void> f(int value, List<int> items, Stream<int> stream) async {
+    await load();
+    switch (value) {
+      case 1:
+        if (isClosed) return;
+      default:
+        if (isClosed) return;
+    }
+    emit(1);
+  }
+}
+''');
 }

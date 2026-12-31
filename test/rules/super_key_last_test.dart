@@ -76,4 +76,27 @@ abstract class A extends Base {
   final int b;
 }
 ''');
+
+  Future<void> test_otherSuperParameterFirst_noLint() => check(r'''
+import 'package:flutter/widgets.dart';
+
+class Base extends Widget {
+  const Base({this.a, super.key});
+  final int? a;
+}
+
+class A extends Base {
+  const A({super.a, required this.b, super.key});
+  final int b;
+}
+''');
+
+  Future<void> test_ownKeyParameter_noLint() => check(r'''
+import 'package:flutter/widgets.dart';
+
+class A extends Widget {
+  const A({Key? key, required this.b}) : super(key: key);
+  final int b;
+}
+''');
 }

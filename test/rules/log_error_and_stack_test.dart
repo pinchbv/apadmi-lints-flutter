@@ -205,4 +205,34 @@ void f() {
   }
 }
 ''');
+
+  Future<void> test_completeLogInCallback_noLint() => check(r'''
+import 'package:logging/logging.dart';
+
+final log = Logger('x');
+void run([Object? x]) {}
+
+void f() {
+  try {
+    run();
+  } catch (e, s) {
+    run(() => log.severe('failed', e, s));
+  }
+}
+''');
+
+  Future<void> test_shout() => check(r'''
+import 'package:logging/logging.dart';
+
+final log = Logger('x');
+void run() {}
+
+void f() {
+  try {
+    run();
+  } catch (e) {
+    log.[!shout!]('failed $e');
+  }
+}
+''');
 }

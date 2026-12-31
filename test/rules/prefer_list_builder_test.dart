@@ -79,4 +79,16 @@ final _items = [Text('a')];
 
 Widget f() => [!ListView!](children: _items);
 ''');
+
+  Future<void> test_forInElse() => check(r'''
+import 'package:flutter/widgets.dart';
+
+Widget f(bool b, List<String> items) => [!ListView!](children: [if (b) const Text('a') else for (final it in items) Text(it)]);
+''');
+
+  Future<void> test_fixedElse_noLint() => check(r'''
+import 'package:flutter/widgets.dart';
+
+Widget f(bool b) => ListView(children: [if (b) const Text('a') else const Text('b')]);
+''');
 }

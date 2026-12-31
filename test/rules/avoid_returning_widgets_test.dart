@@ -137,4 +137,41 @@ import 'package:flutter/widgets.dart';
 
 Widget buildSubject() => const Text('subject');
 ''');
+
+  Future<void> test_operator_noLint() => check(r'''
+import 'package:flutter/widgets.dart';
+
+class A {
+  Widget operator [](int i) => const Text('a');
+}
+''');
+
+  Future<void> test_previewMethod_noLint() => check(r'''
+import 'package:flutter/widget_previews.dart';
+import 'package:flutter/widgets.dart';
+
+class A {
+  @Preview()
+  static Widget preview() => const Text('a');
+}
+''');
+
+  Future<void> test_otherAnnotation() => check(r'''
+import 'package:flutter/widgets.dart';
+
+@deprecated
+Widget [!title!]() => const Text('a');
+''');
+
+  Future<void> test_multiPreview_noLint() => check(r'''
+import 'package:flutter/widget_previews.dart';
+import 'package:flutter/widgets.dart';
+
+final class Themes extends MultiPreview {
+  const Themes();
+}
+
+@Themes()
+Widget preview() => const Text('a');
+''');
 }
