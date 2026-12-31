@@ -6,6 +6,7 @@ import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:analyzer/dart/element/element.dart';
 import 'package:analyzer/dart/element/type.dart';
 import 'package:analyzer/error/error.dart';
+import 'package:apadmi_lints/src/utils.dart';
 
 class AvoidReturningWidgets extends AnalysisRule {
   AvoidReturningWidgets()
@@ -18,20 +19,25 @@ class AvoidReturningWidgets extends AnalysisRule {
             'extracting a dedicated StatelessWidget subclass.',
       );
 
-  @override
-  LintCode get diagnosticCode => LintCode(
+  static const code = LintCode(
     'avoid_returning_widgets',
     'Avoid returning widgets from helper functions, methods, or getters.',
-    correctionMessage:
-        'Try extracting the widget into its own StatelessWidget class.',
+    correctionMessage: 'Try extracting the widget into its own StatelessWidget class.',
     severity: DiagnosticSeverity.ERROR,
   );
+
+  @override
+  LintCode get diagnosticCode => code;
 
   @override
   void registerNodeProcessors(
     RuleVisitorRegistry registry,
     RuleContext context,
   ) {
+    // Test helpers don't benefit from the rebuild optimizations the rule is about.
+    if (context.isInTestDirectory) {
+      return;
+    }
     final visitor = _Visitor(this);
     registry.addFunctionDeclaration(this, visitor);
     registry.addMethodDeclaration(this, visitor);
@@ -52,7 +58,7 @@ class _Visitor extends SimpleAstVisitor<void> {
     if (element == null) {
       return;
     }
-    if (_isWidgetType(element.returnType)) {
+    if (_isWidgetType(element.returnType) && !_isPreview(element)) {
       rule.reportAtToken(node.name);
     }
   }
@@ -71,24 +77,16 @@ class _Visitor extends SimpleAstVisitor<void> {
     if (element.metadata.hasOverride) {
       return;
     }
-    if (_isWidgetType(element.returnType)) {
+    if (_isWidgetType(element.returnType) && !_isPreview(element)) {
       rule.reportAtToken(node.name);
     }
   }
 
-  bool _isWidgetType(DartType type) {
-    if (type is! InterfaceType) {
-      return false;
-    }
-    if (_isWidgetClass(type.element)) {
-      return true;
-    }
-    return type.element.allSupertypes.any(
-      (InterfaceType supertype) => _isWidgetClass(supertype.element),
-    );
-  }
+  // The widget previewer requires functions that return a widget.
+  bool _isPreview(ExecutableElement element) => element.metadata.annotations.any((annotation) {
+    final type = annotation.computeConstantValue()?.type;
+    return isOrExtends(type, 'Preview', flutterPackages) || isOrExtends(type, 'MultiPreview', flutterPackages);
+  });
 
-  bool _isWidgetClass(InterfaceElement element) =>
-      element.name == 'Widget' &&
-      element.library.uri.toString().startsWith('package:flutter/');
+  bool _isWidgetType(DartType type) => isOrExtends(type, 'Widget', flutterPackages);
 }

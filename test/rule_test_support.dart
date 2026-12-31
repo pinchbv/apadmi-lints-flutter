@@ -4,7 +4,12 @@ import 'package:analyzer_testing/analysis_rule/analysis_rule.dart';
 abstract class ApadmiRuleTest extends AnalysisRuleTest {
   @override
   void setUp() {
-    newPackage('flutter').addFile('lib/widgets.dart', _widgets);
+    newPackage('flutter')
+      ..addFile('lib/widgets.dart', _widgets)
+      ..addFile('lib/material.dart', "export 'widgets.dart';")
+      ..addFile('lib/widget_previews.dart', _previews);
+    newPackage('material_ui').addFile('lib/material_ui.dart', _materialUi);
+    newPackage('cupertino_ui').addFile('lib/cupertino_ui.dart', 'class CupertinoButton {}');
     newPackage('logging').addFile('lib/logging.dart', _logging);
     super.setUp();
   }
@@ -41,6 +46,59 @@ abstract class StatefulWidget extends Widget {
 }
 
 abstract class State<T extends StatefulWidget> {}
+
+class Text extends Widget {
+  const Text(String data);
+}
+
+class Icon extends Widget {
+  const Icon(Object icon, {String? semanticLabel});
+}
+
+class IconButton extends Widget {
+  const IconButton({required Widget icon, Widget? selectedIcon, String? tooltip, void Function()? onPressed});
+  const IconButton.filled({required Widget icon, String? tooltip});
+}
+
+class Semantics extends Widget {
+  const Semantics({String? label, bool? button, Widget? child});
+}
+
+class Tooltip extends Widget {
+  const Tooltip({String? message, Widget? child});
+}
+
+class ListView extends Widget {
+  ListView({List<Widget> children = const []});
+  ListView.builder({required Widget Function(BuildContext, int) itemBuilder});
+}
+
+class GridView extends Widget {
+  GridView.count({List<Widget> children = const []});
+}
+
+class Image extends Widget {
+  const Image.network(String src, {Object? loadingBuilder, Object? errorBuilder});
+  const Image.asset(String name);
+}
+''';
+
+const _materialUi = '''
+import 'package:flutter/widgets.dart';
+
+class IconButton extends Widget {
+  const IconButton({required Widget icon, String? tooltip});
+}
+''';
+
+const _previews = '''
+base class Preview {
+  const Preview({String? name});
+}
+
+abstract base class MultiPreview {
+  const MultiPreview();
+}
 ''';
 
 const _logging = '''

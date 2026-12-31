@@ -1,7 +1,8 @@
 # 3.1.0
 
-* Add 6 custom rules, all disabled by default: `avoid_silent_catch`, `log_error_and_stack`, `logger_name_matches_class`, `no_exports`, `no_trailing_comments`, `no_wildcard_on_sealed_or_enum`.
+* Add 10 custom rules, all disabled by default: `avoid_silent_catch`, `icon_button_needs_tooltip`, `image_network_needs_builders`, `log_error_and_stack`, `logger_name_matches_class`, `no_exports`, `no_trailing_comments`, `no_wildcard_on_sealed_or_enum`, `prefer_list_builder`, `super_key_last`.
   See the README for how to enable them.
+* `avoid_returning_widgets` no longer reports widget previews and test files.
 * Support analyzer 12, so the package can be used next to code generators that need it.
 * Enable the `unnecessary_ignore` and `unnecessary_unawaited` lints.
 
