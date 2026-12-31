@@ -43,6 +43,17 @@ bool isLogger(DartType? type) => isOrExtends(type, 'Logger', loggingPackages);
 
 /// Reads arguments by their tokens, because the class for named arguments differs between analyzer 12 and 13.
 extension ArgumentListExtensions on ArgumentList {
+  /// The value of the argument [name], or null if it's missing or a literal `null`.
+  Expression? named(String name) {
+    for (final AstNode argument in arguments) {
+      if (_nameOf(argument) == name) {
+        final value = argument.childEntities.whereType<Expression>().lastOrNull;
+        return value is NullLiteral ? null : value;
+      }
+    }
+    return null;
+  }
+
   List<Expression> get positional => [
     for (final AstNode argument in arguments)
       if (_nameOf(argument) == null && argument is Expression) argument,
