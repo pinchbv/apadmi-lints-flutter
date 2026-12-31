@@ -55,24 +55,32 @@ class _Visitor extends SimpleAstVisitor<void> {
 
 typedef _Jump = (AstNode? target, {bool isBreak});
 
+/// What is known at a point in the code, ordered so that the highest value wins where paths come together.
+enum _FlowState {
+  /// The code can't be reached.
+  unreachable,
+
+  /// It's safe to emit: nothing was awaited since the last `isClosed` check.
+  safe,
+
+  /// The cubit may have been closed during an `await`.
+  afterAwait,
+}
+
 /// Follows the control flow of a function body, tracking whether the cubit may have been closed.
-///
-/// The state is true when an `await` happened since the last `isClosed` check, false when it's safe to emit, and null
-/// when the code can't be reached.
 class _Flow {
   final Set<SimpleIdentifier> unsafeEmits = {};
 
   /// The states of the jumps to each enclosing statement or switch case.
-  Map<_Jump, Set<bool>> _jumps = {};
+  Map<_Jump, Set<_FlowState>> _jumps = {};
 
-  void run(FunctionBody body) => _visitChildren(body, false);
+  void run(FunctionBody body) => _visitChildren(body, _FlowState.safe);
 
-  bool? _join(Iterable<bool?> states) {
-    final reachable = states.nonNulls;
-    return reachable.isEmpty ? null : reachable.any((state) => state);
-  }
+  /// The state where the paths that end in [states] come together.
+  _FlowState _join(Iterable<_FlowState> states) =>
+      states.fold(_FlowState.unreachable, (highest, state) => state.index > highest.index ? state : highest);
 
-  bool? _visitChildren(AstNode node, bool? state) {
+  _FlowState _visitChildren(AstNode node, _FlowState state) {
     var current = state;
     for (final child in node.childEntities) {
       if (child is AstNode) {
@@ -82,32 +90,32 @@ class _Flow {
     return current;
   }
 
-  bool? _visit(AstNode? node, bool? state) {
-    if (node == null || state == null) {
+  _FlowState _visit(AstNode? node, _FlowState state) {
+    if (node == null || state == _FlowState.unreachable) {
       return state;
     }
     switch (node) {
       case FunctionExpression():
         return state;
       case AwaitExpression() || YieldStatement():
-        return _visitChildren(node, state) == null ? null : true;
+        return _awaited(_visitChildren(node, state));
       case MethodInvocation():
         final after = _visitChildren(node, state);
-        if (after == true && _isEmit(node)) {
+        if (after == _FlowState.afterAwait && _isEmit(node)) {
           unsafeEmits.add(node.methodName);
           // Report only the first emit: if it succeeds, the cubit is still open.
-          return false;
+          return _FlowState.safe;
         }
         return after;
       case ReturnStatement() || ThrowExpression() || RethrowExpression():
         _visitChildren(node, state);
-        return null;
+        return _FlowState.unreachable;
       case BreakStatement():
         _jumps[(_unlabeled(node.target), isBreak: true)]?.add(state);
-        return null;
+        return _FlowState.unreachable;
       case ContinueStatement():
         _jumps[(_unlabeled(node.target), isBreak: false)]?.add(state);
-        return null;
+        return _FlowState.unreachable;
       case LabeledStatement():
         final jump = (_unlabeled(node), isBreak: true);
         final breaks = _jumps[jump] = {};
@@ -147,7 +155,11 @@ class _Flow {
     }
   }
 
-  bool? _if(Expression expression, CaseClause? caseClause, AstNode thenNode, AstNode? elseNode, bool? state) {
+  /// The state after waiting for something, during which the cubit can be closed.
+  _FlowState _awaited(_FlowState state) =>
+      state == _FlowState.unreachable ? state : _FlowState.afterAwait;
+
+  _FlowState _if(Expression expression, CaseClause? caseClause, AstNode thenNode, AstNode? elseNode, _FlowState state) {
     final value = _visit(expression, state);
     if (caseClause == null) {
       return _join([
@@ -162,8 +174,8 @@ class _Flow {
     ]);
   }
 
-  /// The state when [node] didn't match, which is null if it always matches.
-  bool? _afterNoMatch(GuardedPattern node, bool? state) {
+  /// The state when [node] didn't match, which is unreachable if it always matches.
+  _FlowState _afterNoMatch(GuardedPattern node, _FlowState state) {
     final guard = node.whenClause?.expression;
     // The guard only runs when the pattern matches, so a failed match skips its check.
     return _join([
@@ -172,12 +184,12 @@ class _Flow {
     ]);
   }
 
-  bool? _guard(WhenClause? clause, bool? state) =>
+  _FlowState _guard(WhenClause? clause, _FlowState state) =>
       clause == null ? state : _refine(clause.expression, _visit(clause.expression, state), result: true);
 
-  bool? _switchExpression(SwitchExpression node, bool? state) {
+  _FlowState _switchExpression(SwitchExpression node, _FlowState state) {
     var value = _visit(node.expression, state);
-    final ends = <bool?>[];
+    final ends = <_FlowState>[];
     for (final member in node.cases) {
       ends.add(_visit(member.expression, _guard(member.guardedPattern.whenClause, value)));
       value = _afterNoMatch(member.guardedPattern, value);
@@ -185,13 +197,13 @@ class _Flow {
     return _join(ends);
   }
 
-  bool? _switchStatement(SwitchStatement node, bool? state) {
+  _FlowState _switchStatement(SwitchStatement node, _FlowState state) {
     final value = _visit(node.expression, state);
     final breaks = _jumps[(node, isBreak: true)] = {};
     final continues = {for (final member in node.members) member: _jumps[(member, isBreak: false)] = {}};
     int countContinues() => continues.values.fold(0, (count, states) => count + states.length);
 
-    bool? end;
+    _FlowState end;
     int known;
     // A `continue` can jump back to an earlier case, which then has to be checked again.
     do {
@@ -206,11 +218,11 @@ class _Flow {
     return _join([end, ...breaks]);
   }
 
-  bool? _cases(SwitchStatement node, bool? state, Map<SwitchMember, Set<bool>> continues) {
+  _FlowState _cases(SwitchStatement node, _FlowState state, Map<SwitchMember, Set<_FlowState>> continues) {
     var value = state;
-    final ends = <bool?>[];
+    final ends = <_FlowState>[];
     // Labels that share a body are separate members, where only the last one has statements.
-    var pending = <bool?>[];
+    var pending = <_FlowState>[];
     var hasDefault = false;
     for (final member in node.members) {
       hasDefault = hasDefault || member is SwitchDefault;
@@ -237,38 +249,44 @@ class _Flow {
 
   AstNode? _unlabeled(AstNode? node) => node is LabeledStatement ? _unlabeled(node.statement) : node;
 
-  bool? _statements(Iterable<Statement> statements, bool? state) =>
+  _FlowState _statements(Iterable<Statement> statements, _FlowState state) =>
       statements.fold(state, (current, statement) => _visit(statement, current));
 
-  bool? _try(TryStatement node, bool? state) {
+  _FlowState _try(TryStatement node, _FlowState state) {
     final outerJumps = _jumps;
     _jumps = {for (final jump in outerJumps.keys) jump: {}};
     final body = _visit(node.body, state);
     // The error can come from any point in the body, including right after an await.
-    final afterError = state == true || _hasAwait(node.body);
+    final afterError = _hasAwait(node.body) ? _FlowState.afterAwait : state;
     final end = _join([body, for (final clause in node.catchClauses) _visit(clause.body, afterError)]);
     final finallyBlock = node.finallyBlock;
     final jumps = _jumps;
     _jumps = outerJumps;
     // Jumps out of the try statement run the finally block first.
     for (final MapEntry(key: jump, value: states) in jumps.entries) {
-      _jumps[jump]!.addAll(states.map((it) => _visit(finallyBlock, it)).nonNulls);
+      _jumps[jump]!.addAll(
+        states.map((it) => _visit(finallyBlock, it)).where((it) => it != _FlowState.unreachable),
+      );
     }
     if (finallyBlock == null) {
       return end;
     }
     final afterFinally = _visit(
       finallyBlock,
-      afterError || end == true || node.catchClauses.any((clause) => _hasAwait(clause.body)),
+      _join([
+        afterError,
+        end,
+        if (node.catchClauses.any((clause) => _hasAwait(clause.body))) _FlowState.afterAwait,
+      ]),
     );
-    if (end == null || afterFinally == null) {
-      return null;
+    if (afterFinally == _FlowState.unreachable) {
+      return _FlowState.unreachable;
     }
     // Without a check or await in the finally block, the state of the normal path is kept.
     return _visit(finallyBlock, end);
   }
 
-  bool? _for(AstNode node, ForLoopParts parts, AstNode body, bool? state, {required bool isAsync}) {
+  _FlowState _for(AstNode node, ForLoopParts parts, AstNode body, _FlowState state, {required bool isAsync}) {
     switch (parts) {
       case ForEachParts():
         return _loop(node, _visit(parts.iterable, state), body: body, isAsync: isAsync);
@@ -282,9 +300,9 @@ class _Flow {
     }
   }
 
-  bool? _loop(
+  _FlowState _loop(
     AstNode node,
-    bool? state, {
+    _FlowState state, {
     required AstNode body,
     Expression? condition,
     Iterable<Expression> updaters = const [],
@@ -293,14 +311,14 @@ class _Flow {
   }) {
     final endless = _isEndless(node, condition);
     var entry = state;
-    bool? exit;
+    var exit = _FlowState.unreachable;
     // The second pass covers the state left behind by a previous iteration.
     for (var pass = 0; pass < 2; pass++) {
       final breaks = _jumps[(node, isBreak: true)] = {};
       final continues = _jumps[(node, isBreak: false)] = {};
 
-      var current = isAsync && entry != null ? true : entry;
-      final exits = <bool?>[];
+      var current = isAsync ? _awaited(entry) : entry;
+      final exits = <_FlowState>[];
       if (conditionFirst) {
         final checked = _visit(condition, current);
         if (!endless) {
@@ -336,8 +354,8 @@ class _Flow {
   };
 
   /// The state after [condition] evaluated to [result], which is safe if that proves the cubit is still open.
-  bool? _refine(Expression condition, bool? state, {required bool result}) =>
-      state != null && _provesOpen(condition, result: result) ? false : state;
+  _FlowState _refine(Expression condition, _FlowState state, {required bool result}) =>
+      state != _FlowState.unreachable && _provesOpen(condition, result: result) ? _FlowState.safe : state;
 
   bool _provesOpen(Expression condition, {required bool result}) {
     switch (condition) {
