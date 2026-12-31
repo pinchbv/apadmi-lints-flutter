@@ -55,10 +55,7 @@ class _Visitor extends SimpleAstVisitor<void> {
     }
   }
 
-  bool _isCatchAll(GuardedPattern node) {
-    final pattern = node.pattern;
-    return pattern is WildcardPattern && pattern.type == null && node.whenClause == null;
-  }
+  bool _isCatchAll(GuardedPattern node) => matchesAll(node.pattern) && node.whenClause == null;
 
   void _check(Expression value, Token token) {
     final element = value.staticType?.element;

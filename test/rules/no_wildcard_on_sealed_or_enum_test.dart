@@ -85,4 +85,33 @@ import 'package:other/e.dart';
 
 int f(E e) => switch (e) { E.a => 1, _ => 2 };
 ''');
+
+  Future<void> test_sdkTypeInScript_noLint() => check(path: 'tool/a.dart', r'''
+int f(num e) => switch (e) { int() => 1, _ => 2 };
+''');
+
+  Future<void> test_finalWildcard() => check(r'''
+enum E { a, b }
+
+int f(E e) => switch (e) { E.a => 1, [!final!] _ => 2 };
+''');
+
+  Future<void> test_variableCatchAll() => check(r'''
+enum E { a, b }
+
+int f(E e) => switch (e) { E.a => 1, [!final!] other => other.index };
+''');
+
+  Future<void> test_variableCatchAllStatement() => check(r'''
+enum E { a, b }
+
+void f(E e) {
+  switch (e) {
+    case E.a:
+      print(1);
+    [!case!] var other:
+      print(other);
+  }
+}
+''');
 }
