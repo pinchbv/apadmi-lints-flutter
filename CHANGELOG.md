@@ -1,3 +1,10 @@
+# 3.1.0
+
+* Add 3 custom rules, all disabled by default: `no_exports`, `no_trailing_comments`, `no_wildcard_on_sealed_or_enum`.
+  See the README for how to enable them.
+* Support analyzer 12, so the package can be used next to code generators that need it.
+* Enable the `unnecessary_ignore` and `unnecessary_unawaited` lints.
+
 # 3.0.0
 
 * **Breaking:** the package is renamed from `pinch_lints` to `apadmi_lints` as
