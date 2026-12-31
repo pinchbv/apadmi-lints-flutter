@@ -382,7 +382,8 @@ class _Flow {
   }
 
   bool _isEmit(MethodInvocation node) {
-    if (node.methodName.name != 'emit' || node.realTarget is! ThisExpression?) {
+    final target = node.realTarget;
+    if (node.methodName.name != 'emit' || target is! ThisExpression? && target is! SuperExpression) {
       return false;
     }
     final element = node.methodName.element;

@@ -1252,4 +1252,68 @@ class C extends Cubit<int> {
   }
 }
 ''');
+
+  Future<void> test_superEmitBypassesOverride() => check(r'''
+import 'package:bloc/bloc.dart';
+
+Future<void> load() async {}
+
+class C extends Cubit<int> {
+  C() : super(0);
+
+  @override
+  void emit(int state) {
+    if (isClosed) return;
+    super.emit(state);
+  }
+
+  Future<void> f(int value, List<int> items, Stream<int> stream) async {
+    await load();
+    super.[!emit!](1);
+  }
+}
+''');
+
+  Future<void> test_superEmitChecked_noLint() => check(r'''
+import 'package:bloc/bloc.dart';
+
+Future<void> load() async {}
+
+class C extends Cubit<int> {
+  C() : super(0);
+
+  @override
+  void emit(int state) {
+    if (isClosed) return;
+    super.emit(state);
+  }
+
+  Future<void> f(int value, List<int> items, Stream<int> stream) async {
+    await load();
+    if (isClosed) return;
+    super.emit(1);
+  }
+}
+''');
+
+  Future<void> test_overrideChecks_noLint() => check(r'''
+import 'package:bloc/bloc.dart';
+
+Future<void> load() async {}
+
+class C extends Cubit<int> {
+  C() : super(0);
+
+  @override
+  void emit(int state) {
+    if (isClosed) return;
+    super.emit(state);
+  }
+
+  Future<void> f(int value, List<int> items, Stream<int> stream) async {
+    await load();
+    emit(1);
+  }
+}
+''');
 }
