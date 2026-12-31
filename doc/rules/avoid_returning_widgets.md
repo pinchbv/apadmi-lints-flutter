@@ -108,7 +108,7 @@ Or disable the rule for a whole project in `analysis_options.yaml`:
 ```yaml
 plugins:
   apadmi_lints:
-    version: ^3.0.0
+    version: ^3.1.0
     diagnostics:
       avoid_returning_widgets: false
 ```
