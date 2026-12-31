@@ -174,8 +174,21 @@ class _Flow {
       pending = [];
     }
     _breaks.removeLast();
-    return _join([...ends, ...pending, ...breaks, if (!hasDefault) value]);
+    return _join([...ends, ...pending, ...breaks, if (!hasDefault && !_isExhaustive(node)) value]);
   }
+
+  bool _isExhaustive(SwitchStatement node) {
+    final type = node.expression.staticType;
+    return type != null && (type.isDartCoreBool || isEnumOrSealed(type.element)) || node.members.any(_isCatchAll);
+  }
+
+  bool _isCatchAll(SwitchMember member) =>
+      member is SwitchPatternCase &&
+      member.guardedPattern.whenClause == null &&
+      switch (member.guardedPattern.pattern) {
+        WildcardPattern(:final type) || DeclaredVariablePattern(:final type) => type == null,
+        _ => false,
+      };
 
   bool? _statements(Iterable<Statement> statements, bool? state) =>
       statements.fold(state, (current, statement) => _visit(statement, current));

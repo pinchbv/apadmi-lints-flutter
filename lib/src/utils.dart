@@ -16,6 +16,9 @@ String? packageOf(Element? element) {
   return uri != null && uri.isScheme('package') ? uri.pathSegments.first : null;
 }
 
+/// Whether the compiler requires every case of [element] to be handled in a switch.
+bool isEnumOrSealed(Element? element) => element is EnumElement || element is ClassElement && element.isSealed;
+
 /// Whether [type] is, or is a subtype of, the class [name] declared in one of [packages].
 bool isOrExtends(DartType? type, String name, Set<String> packages) {
   if (type is! InterfaceType) {

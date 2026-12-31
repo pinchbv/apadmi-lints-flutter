@@ -423,4 +423,186 @@ Future<void> f(void Function(int) emit) async {
   emit(1);
 }
 ''');
+
+  Future<void> test_afterExhaustiveEnumSwitch_noLint() => check(r'''
+import 'package:bloc/bloc.dart';
+
+Future<void> load() async {}
+
+enum E { a, b }
+
+class C extends Cubit<int> {
+  C() : super(0);
+
+  Future<void> f(E value) async {
+    await load();
+    switch (value) {
+      case E.a:
+        if (isClosed) return;
+      case E.b:
+        if (isClosed) return;
+    }
+    emit(1);
+  }
+}
+''');
+
+  Future<void> test_afterExhaustiveNullableEnumSwitch_noLint() => check(r'''
+import 'package:bloc/bloc.dart';
+
+Future<void> load() async {}
+
+enum E { a, b }
+
+class C extends Cubit<int> {
+  C() : super(0);
+
+  Future<void> f(E? value) async {
+    await load();
+    switch (value) {
+      case E.a:
+        if (isClosed) return;
+      case E.b:
+        if (isClosed) return;
+      case null:
+        if (isClosed) return;
+    }
+    emit(1);
+  }
+}
+''');
+
+  Future<void> test_afterExhaustiveSealedSwitch_noLint() => check(r'''
+import 'package:bloc/bloc.dart';
+
+Future<void> load() async {}
+
+sealed class S {}
+
+class A extends S {}
+
+class B extends S {}
+
+class C extends Cubit<int> {
+  C() : super(0);
+
+  Future<void> f(S value) async {
+    await load();
+    switch (value) {
+      case A():
+        if (isClosed) return;
+      case B():
+        if (isClosed) return;
+    }
+    emit(1);
+  }
+}
+''');
+
+  Future<void> test_afterExhaustiveBoolSwitch_noLint() => check(r'''
+import 'package:bloc/bloc.dart';
+
+Future<void> load() async {}
+
+class C extends Cubit<int> {
+  C() : super(0);
+
+  Future<void> f(bool value) async {
+    await load();
+    switch (value) {
+      case true:
+        if (isClosed) return;
+      case false:
+        if (isClosed) return;
+    }
+    emit(1);
+  }
+}
+''');
+
+  Future<void> test_afterSwitchWithWildcard_noLint() => check(r'''
+import 'package:bloc/bloc.dart';
+
+Future<void> load() async {}
+
+class C extends Cubit<int> {
+  C() : super(0);
+
+  Future<void> f(int value) async {
+    await load();
+    switch (value) {
+      case 1:
+        if (isClosed) return;
+      case _:
+        if (isClosed) return;
+    }
+    emit(1);
+  }
+}
+''');
+
+  Future<void> test_afterSwitchWithGuardedWildcard() => check(r'''
+import 'package:bloc/bloc.dart';
+
+Future<void> load() async {}
+
+class C extends Cubit<int> {
+  C() : super(0);
+
+  Future<void> f(int value) async {
+    await load();
+    switch (value) {
+      case 1:
+        if (isClosed) return;
+      case _ when value > 5:
+        if (isClosed) return;
+    }
+    [!emit!](1);
+  }
+}
+''');
+
+  Future<void> test_afterSwitchWithoutDefault() => check(r'''
+import 'package:bloc/bloc.dart';
+
+Future<void> load() async {}
+
+class C extends Cubit<int> {
+  C() : super(0);
+
+  Future<void> f(int value) async {
+    await load();
+    switch (value) {
+      case 1:
+        if (isClosed) return;
+      case 2:
+        if (isClosed) return;
+    }
+    [!emit!](1);
+  }
+}
+''');
+
+  Future<void> test_afterExhaustiveSwitchWithUncheckedCase() => check(r'''
+import 'package:bloc/bloc.dart';
+
+Future<void> load() async {}
+
+enum E { a, b }
+
+class C extends Cubit<int> {
+  C() : super(0);
+
+  Future<void> f(E value) async {
+    await load();
+    switch (value) {
+      case E.a:
+        if (isClosed) return;
+      case E.b:
+        print(1);
+    }
+    [!emit!](1);
+  }
+}
+''');
 }

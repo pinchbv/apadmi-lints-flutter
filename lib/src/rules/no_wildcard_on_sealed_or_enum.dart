@@ -6,6 +6,7 @@ import 'package:analyzer/dart/ast/token.dart';
 import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:analyzer/dart/element/element.dart';
 import 'package:analyzer/error/error.dart';
+import 'package:apadmi_lints/src/utils.dart';
 
 class NoWildcardOnSealedOrEnum extends AnalysisRule {
   NoWildcardOnSealedOrEnum()
@@ -61,9 +62,8 @@ class _Visitor extends SimpleAstVisitor<void> {
 
   void _check(Expression value, Token token) {
     final element = value.staticType?.element;
-    final isExhaustive = element is EnumElement || element is ClassElement && element.isSealed;
     // Types from other packages can get new cases in an update, which shouldn't break the build.
-    if (isExhaustive && _isOwnType(element)) {
+    if (isEnumOrSealed(element) && _isOwnType(element)) {
       rule.reportAtToken(token, arguments: [element!.name!]);
     }
   }
