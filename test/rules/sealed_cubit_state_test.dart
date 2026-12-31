@@ -50,4 +50,36 @@ class D extends Cubit<T> {
   D(super.state);
 }
 ''');
+
+  Future<void> test_customBaseClass_noLint() => check(r'''
+import 'package:bloc/bloc.dart';
+
+sealed class S {}
+
+abstract class Item {}
+
+abstract class Paging<T, I> extends Cubit<T> {
+  Paging(super.state);
+}
+
+abstract class C extends Paging<S, Item> {
+  C(super.state);
+}
+''');
+
+  Future<void> test_customBaseClass() => check(r'''
+import 'package:bloc/bloc.dart';
+
+abstract class S {}
+
+class Item {}
+
+abstract class Paging<T, I> extends Cubit<T> {
+  Paging(super.state);
+}
+
+abstract class C extends Paging<[!S!], Item> {
+  C(super.state);
+}
+''');
 }

@@ -4,6 +4,7 @@ import 'package:analyzer/analysis_rule/rule_visitor_registry.dart';
 import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:analyzer/dart/element/element.dart';
+import 'package:analyzer/dart/element/type.dart';
 import 'package:analyzer/error/error.dart';
 import 'package:apadmi_lints/src/utils.dart';
 
@@ -36,10 +37,19 @@ class _Visitor extends SimpleAstVisitor<void> {
   @override
   void visitClassDeclaration(ClassDeclaration node) {
     final superclass = node.extendsClause?.superclass;
-    final state = superclass?.typeArguments?.arguments.lastOrNull;
-    final element = state?.type?.element;
+    final type = superclass?.type;
+    if (type is! InterfaceType) {
+      return;
+    }
+    // The state isn't always the last type argument of a custom base class.
+    final element = [type, ...type.allSupertypes]
+        .where((it) => it.element.name == 'BlocBase' && blocPackages.contains(packageOf(it.element)))
+        .firstOrNull
+        ?.typeArguments
+        .first
+        .element;
+    final state = superclass?.typeArguments?.arguments.where((it) => it.type?.element == element).firstOrNull;
     if (state != null &&
-        isOrExtends(superclass!.type, 'BlocBase', blocPackages) &&
         element is ClassElement &&
         element.isAbstract &&
         !element.isSealed &&
