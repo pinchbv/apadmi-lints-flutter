@@ -115,4 +115,94 @@ void f() {
   }
 }
 ''');
+
+  Future<void> test_nestedCatchHidesOuter() => check(r'''
+import 'package:logging/logging.dart';
+
+final log = Logger('x');
+void run([Object? x]) {}
+
+void f() {
+  try {
+    run();
+  } catch (e, s) {
+    log.[!severe!]('failed $e $s');
+    try {
+      run();
+    } catch (e2, s2) {
+      log.severe('cleanup failed', e2, s2);
+    }
+  }
+}
+''');
+
+  Future<void> test_closureHidesOuter() => check(r'''
+import 'package:logging/logging.dart';
+
+final log = Logger('x');
+void run([Object? x]) {}
+
+void f() {
+  try {
+    run();
+  } catch (e, s) {
+    log.[!severe!]('failed $e $s');
+    run((Object e2, StackTrace s2) => log.severe('cleanup failed', e2, s2));
+  }
+}
+''');
+
+  Future<void> test_closureLogsThisError_noLint() => check(r'''
+import 'package:logging/logging.dart';
+
+final log = Logger('x');
+void run([Object? x]) {}
+
+void f() {
+  try {
+    run();
+  } catch (e, s) {
+    run(() => log.severe('failed', e, s));
+    log.warning('falling back');
+  }
+}
+''');
+
+  Future<void> test_bothInClosure_noLint() => check(r'''
+import 'package:logging/logging.dart';
+
+final log = Logger('x');
+void run([Object? x]) {}
+
+void f() {
+  try {
+    run();
+  } catch (e, s) {
+    run(() {
+      log.severe('failed', e, s);
+      log.warning('falling back');
+    });
+  }
+}
+''');
+
+  Future<void> test_incompleteInNestedCatch() => check(r'''
+import 'package:logging/logging.dart';
+
+final log = Logger('x');
+void run([Object? x]) {}
+
+void f() {
+  try {
+    run();
+  } catch (e, s) {
+    log.severe('failed', e, s);
+    try {
+      run();
+    } catch (e2) {
+      log.[!severe!]('cleanup failed $e2');
+    }
+  }
+}
+''');
 }
