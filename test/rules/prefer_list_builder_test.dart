@@ -44,4 +44,39 @@ import 'package:flutter/widgets.dart';
 
 Widget f() => ListView.builder(itemBuilder: (_, i) => Text('$i'));
 ''');
+
+  Future<void> test_constList_noLint() => check(r'''
+import 'package:flutter/widgets.dart';
+
+const _items = [Text('a'), Text('b')];
+
+Widget f() => ListView(children: _items);
+''');
+
+  Future<void> test_constField_noLint() => check(r'''
+import 'package:flutter/widgets.dart';
+
+class A {
+  static const items = [Text('a')];
+}
+
+Widget f() => ListView(children: [...A.items, const Text('b')]);
+''');
+
+  Future<void> test_constLocal_noLint() => check(r'''
+import 'package:flutter/widgets.dart';
+
+Widget f() {
+  const items = [Text('a')];
+  return ListView(children: items);
+}
+''');
+
+  Future<void> test_finalList() => check(r'''
+import 'package:flutter/widgets.dart';
+
+final _items = [Text('a')];
+
+Widget f() => [!ListView!](children: _items);
+''');
 }

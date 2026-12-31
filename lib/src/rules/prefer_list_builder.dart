@@ -3,6 +3,7 @@ import 'package:analyzer/analysis_rule/rule_context.dart';
 import 'package:analyzer/analysis_rule/rule_visitor_registry.dart';
 import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/dart/ast/visitor.dart';
+import 'package:analyzer/dart/element/element.dart';
 import 'package:analyzer/error/error.dart';
 import 'package:apadmi_lints/src/utils.dart';
 
@@ -42,7 +43,17 @@ class _Visitor extends SimpleAstVisitor<void> {
   }
 
   /// Whether the number of items isn't fixed in the code.
-  bool _isDynamic(Expression children) => children is! ListLiteral || children.elements.any(_isDynamicElement);
+  bool _isDynamic(Expression children) =>
+      children is ListLiteral ? children.elements.any(_isDynamicElement) : !_isConstant(children);
+
+  bool _isConstant(Expression node) {
+    final element = switch (node) {
+      Identifier(:final element) || PropertyAccess(propertyName: Identifier(:final element)) => element,
+      _ => null,
+    };
+    final variable = element is PropertyAccessorElement ? element.variable : element;
+    return variable is VariableElement && variable.isConst;
+  }
 
   bool _isDynamicElement(CollectionElement element) => switch (element) {
     ForElement() => true,
