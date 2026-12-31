@@ -1253,6 +1253,125 @@ class C extends Cubit<int> {
 }
 ''');
 
+  Future<void> test_awaitForInProvesByOperands() => check(r'''
+import 'package:bloc/bloc.dart';
+
+Future<void> load() async {}
+
+class C extends Cubit<int> {
+  C() : super(0);
+
+  Future<void> f(int value, List<int> items, Stream<int> stream) async {
+    await load();
+    if (!isClosed && [await for (final x in stream) x].isEmpty) [!emit!](1);
+  }
+}
+''');
+
+  Future<void> test_awaitForBeforeFinally() => check(r'''
+import 'package:bloc/bloc.dart';
+
+Future<void> load() async {}
+
+class C extends Cubit<int> {
+  C() : super(0);
+
+  Future<void> f(int value, List<int> items, Stream<int> stream) async {
+    try {
+      print([await for (final x in stream) x]);
+    } finally {
+      [!emit!](1);
+    }
+  }
+}
+''');
+
+  Future<void> test_wildcard_noLint() => check(r'''
+import 'package:bloc/bloc.dart';
+
+Future<void> load() async {}
+
+class C extends Cubit<int> {
+  C() : super(0);
+
+  Future<void> f(int value, List<int> items, Stream<int> stream) async {
+    await load();
+    switch (value) {
+      case 1:
+        return;
+      case _:
+        if (isClosed) return;
+    }
+    emit(1);
+  }
+}
+''');
+
+  Future<void> test_breakInFinallySwallowsError() => check(r'''
+import 'package:bloc/bloc.dart';
+
+Future<void> load() async {}
+
+class C extends Cubit<int> {
+  C() : super(0);
+
+  Future<void> f(int value, List<int> items, Stream<int> stream) async {
+    for (final _ in items) {
+      try {
+        await load();
+        if (isClosed) return;
+      } finally {
+        break;
+      }
+    }
+    [!emit!](1);
+  }
+}
+''');
+
+  Future<void> test_breakInFinallyNoAwait_noLint() => check(r'''
+import 'package:bloc/bloc.dart';
+
+Future<void> load() async {}
+
+class C extends Cubit<int> {
+  C() : super(0);
+
+  Future<void> f(int value, List<int> items, Stream<int> stream) async {
+    for (final _ in items) {
+      try {
+        print(1);
+      } finally {
+        break;
+      }
+    }
+    emit(1);
+  }
+}
+''');
+
+  Future<void> test_checkBeforeBreakInFinally_noLint() => check(r'''
+import 'package:bloc/bloc.dart';
+
+Future<void> load() async {}
+
+class C extends Cubit<int> {
+  C() : super(0);
+
+  Future<void> f(int value, List<int> items, Stream<int> stream) async {
+    for (final _ in items) {
+      try {
+        await load();
+      } finally {
+        if (isClosed) return;
+        break;
+      }
+    }
+    emit(1);
+  }
+}
+''');
+
   Future<void> test_superEmitBypassesOverride() => check(r'''
 import 'package:bloc/bloc.dart';
 
