@@ -41,7 +41,7 @@ extension ArgumentListExtensions on ArgumentList {
   Expression? named(String name) {
     for (final AstNode argument in arguments) {
       if (_nameOf(argument) == name) {
-        return argument.childEntities.whereType<Expression>().last;
+        return argument.childEntities.whereType<Expression>().lastOrNull;
       }
     }
     return null;
