@@ -4,6 +4,7 @@ import 'package:analyzer_testing/analysis_rule/analysis_rule.dart';
 abstract class ApadmiRuleTest extends AnalysisRuleTest {
   @override
   void setUp() {
+    newPackage('flutter').addFile('lib/widgets.dart', _widgets);
     newPackage('logging').addFile('lib/logging.dart', _logging);
     super.setUp();
   }
@@ -19,6 +20,28 @@ abstract class ApadmiRuleTest extends AnalysisRuleTest {
     await (expected.isEmpty ? assertNoDiagnosticsInFile(file.path) : assertDiagnosticsInFile(file.path, expected));
   }
 }
+
+const _widgets = '''
+class Key {}
+
+class BuildContext {}
+
+class Widget {
+  const Widget({this.key});
+  final Key? key;
+}
+
+abstract class StatelessWidget extends Widget {
+  const StatelessWidget({super.key});
+  Widget build(BuildContext context);
+}
+
+abstract class StatefulWidget extends Widget {
+  const StatefulWidget({super.key});
+}
+
+abstract class State<T extends StatefulWidget> {}
+''';
 
 const _logging = '''
 class Logger {
