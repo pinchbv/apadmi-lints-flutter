@@ -46,7 +46,7 @@ class _Visitor extends SimpleAstVisitor<void> {
     }
     // A State usually logs under the name of its widget.
     final widgetName = type?.allSupertypes
-        .where((supertype) => isOrExtends(supertype, 'State', flutterPackages) && supertype.typeArguments.isNotEmpty)
+        .where((it) => it.element.name == 'State' && flutterPackages.contains(packageOf(it.element)))
         .firstOrNull
         ?.typeArguments
         .first

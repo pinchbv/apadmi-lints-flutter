@@ -49,4 +49,34 @@ class SheetState extends State<Sheet> {
   final log = Logger('Sheet');
 }
 ''');
+
+  Future<void> test_customState_noLint() => check(r'''
+import 'package:flutter/widgets.dart';
+import 'package:logging/logging.dart';
+
+class Model {}
+
+class Sheet extends StatefulWidget {}
+
+abstract class BaseState<M, T extends StatefulWidget> extends State<T> {}
+
+class _SheetState extends BaseState<Model, Sheet> {
+  final _log = Logger('Sheet');
+}
+''');
+
+  Future<void> test_customState() => check(r'''
+import 'package:flutter/widgets.dart';
+import 'package:logging/logging.dart';
+
+class Model {}
+
+class Sheet extends StatefulWidget {}
+
+abstract class BaseState<M, T extends StatefulWidget> extends State<T> {}
+
+class _SheetState extends BaseState<Model, Sheet> {
+  final _log = Logger([!'Model'!]);
+}
+''');
 }
