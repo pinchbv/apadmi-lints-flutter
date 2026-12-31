@@ -169,6 +169,7 @@ linter:
     unawaited_futures: true
     unnecessary_await_in_return: true
     unnecessary_breaks: true
+    unnecessary_ignore: true
     unnecessary_lambdas: true
     unnecessary_library_directive: true
     unnecessary_null_aware_operator_on_extension_on_nullable: true
@@ -176,6 +177,7 @@ linter:
     unnecessary_parenthesis: true
     unnecessary_raw_strings: true
     unnecessary_statements: true
+    unnecessary_unawaited: true
     unreachable_from_main: true
     use_colored_box: true
     use_decorated_box: true
