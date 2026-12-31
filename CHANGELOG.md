@@ -1,6 +1,6 @@
 # 3.1.0
 
-* Add 3 custom rules, all disabled by default: `no_exports`, `no_trailing_comments`, `no_wildcard_on_sealed_or_enum`.
+* Add 6 custom rules, all disabled by default: `avoid_silent_catch`, `log_error_and_stack`, `logger_name_matches_class`, `no_exports`, `no_trailing_comments`, `no_wildcard_on_sealed_or_enum`.
   See the README for how to enable them.
 * Support analyzer 12, so the package can be used next to code generators that need it.
 * Enable the `unnecessary_ignore` and `unnecessary_unawaited` lints.
