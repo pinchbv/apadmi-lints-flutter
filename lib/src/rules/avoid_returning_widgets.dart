@@ -19,14 +19,15 @@ class AvoidReturningWidgets extends AnalysisRule {
             'extracting a dedicated StatelessWidget subclass.',
       );
 
-  @override
-  LintCode get diagnosticCode => LintCode(
+  static const code = LintCode(
     'avoid_returning_widgets',
     'Avoid returning widgets from helper functions, methods, or getters.',
-    correctionMessage:
-        'Try extracting the widget into its own StatelessWidget class.',
+    correctionMessage: 'Try extracting the widget into its own StatelessWidget class.',
     severity: DiagnosticSeverity.ERROR,
   );
+
+  @override
+  LintCode get diagnosticCode => code;
 
   @override
   void registerNodeProcessors(
