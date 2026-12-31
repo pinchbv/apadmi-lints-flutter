@@ -43,7 +43,7 @@ class _Visitor extends SimpleAstVisitor<void> {
     }
     // The state isn't always the last type argument of a custom base class.
     final element = [type, ...type.allSupertypes]
-        .where((it) => it.element.name == 'BlocBase' && blocPackages.contains(packageOf(it.element)))
+        .where((it) => isExactClass(it.element, 'BlocBase', blocPackages))
         .firstOrNull
         ?.typeArguments
         .first

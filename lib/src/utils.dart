@@ -25,20 +25,21 @@ bool matchesAll(DartPattern pattern) => switch (pattern) {
   _ => false,
 };
 
+/// Whether [element] is exactly the class [name] declared in one of [packages].
+bool isExactClass(Element? element, String name, Set<String> packages) =>
+    element?.name == name && packages.contains(packageOf(element));
+
 /// Whether [type] is, or is a subtype of, the class [name] declared in one of [packages].
 bool isOrExtends(DartType? type, String name, Set<String> packages) {
   if (type is! InterfaceType) {
     return false;
   }
-  bool matches(InterfaceElement element) => element.name == name && packages.contains(packageOf(element));
-  return matches(type.element) || type.element.allSupertypes.any((supertype) => matches(supertype.element));
+  return [type, ...type.element.allSupertypes].any((it) => isExactClass(it.element, name, packages));
 }
 
 /// Whether [node] creates exactly the class [name] from one of [packages].
-bool createsClass(InstanceCreationExpression node, String name, Set<String> packages) {
-  final element = node.constructorName.type.element;
-  return element?.name == name && packages.contains(packageOf(element));
-}
+bool createsClass(InstanceCreationExpression node, String name, Set<String> packages) =>
+    isExactClass(node.constructorName.type.element, name, packages);
 
 bool isLogger(DartType? type) => isOrExtends(type, 'Logger', loggingPackages);
 
