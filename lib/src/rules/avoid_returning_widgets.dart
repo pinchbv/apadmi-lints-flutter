@@ -87,19 +87,5 @@ class _Visitor extends SimpleAstVisitor<void> {
     return isOrExtends(type, 'Preview', flutterPackages) || isOrExtends(type, 'MultiPreview', flutterPackages);
   });
 
-  bool _isWidgetType(DartType type) {
-    if (type is! InterfaceType) {
-      return false;
-    }
-    if (_isWidgetClass(type.element)) {
-      return true;
-    }
-    return type.element.allSupertypes.any(
-      (InterfaceType supertype) => _isWidgetClass(supertype.element),
-    );
-  }
-
-  bool _isWidgetClass(InterfaceElement element) =>
-      element.name == 'Widget' &&
-      element.library.uri.toString().startsWith('package:flutter/');
+  bool _isWidgetType(DartType type) => isOrExtends(type, 'Widget', flutterPackages);
 }

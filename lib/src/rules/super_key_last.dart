@@ -37,7 +37,7 @@ class _Visitor extends SimpleAstVisitor<void> {
     }
     final parameters = node.parameters.parameters;
     final index = parameters.indexWhere((it) => _isSuper(it) && it.isNamed && it.name?.lexeme == 'key');
-    if (index >= 0 && parameters.skip(index).any((it) => !_isSuper(it))) {
+    if (index >= 0 && parameters.skip(index + 1).any((it) => !_isSuper(it))) {
       rule.reportAtNode(parameters[index]);
     }
   }
