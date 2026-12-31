@@ -902,4 +902,243 @@ class C extends Cubit<int> {
   }
 }
 ''');
+
+  Future<void> test_labeledBreak() => check(r'''
+import 'package:bloc/bloc.dart';
+
+Future<void> load() async {}
+
+class C extends Cubit<int> {
+  C() : super(0);
+
+  Future<void> f(int value, List<int> items) async {
+    outer:
+    for (final a in items) {
+      for (final b in items) {
+        await load();
+        if (b == a) break outer;
+      }
+      if (isClosed) return;
+    }
+    [!emit!](1);
+  }
+}
+''');
+
+  Future<void> test_labeledContinue() => check(r'''
+import 'package:bloc/bloc.dart';
+
+Future<void> load() async {}
+
+class C extends Cubit<int> {
+  C() : super(0);
+
+  Future<void> f(int value, List<int> items) async {
+    outer:
+    for (final a in items) {
+      for (final b in items) {
+        await load();
+        if (b == a) continue outer;
+      }
+      if (isClosed) return;
+    }
+    [!emit!](1);
+  }
+}
+''');
+
+  Future<void> test_unlabeledBreakBeforeCheck_noLint() => check(r'''
+import 'package:bloc/bloc.dart';
+
+Future<void> load() async {}
+
+class C extends Cubit<int> {
+  C() : super(0);
+
+  Future<void> f(int value, List<int> items) async {
+    for (final a in items) {
+      for (final b in items) {
+        await load();
+        if (b == a) break;
+      }
+      if (isClosed) return;
+    }
+    emit(1);
+  }
+}
+''');
+
+  Future<void> test_breakOutOfLabeledBlock() => check(r'''
+import 'package:bloc/bloc.dart';
+
+Future<void> load() async {}
+
+class C extends Cubit<int> {
+  C() : super(0);
+
+  Future<void> f(int value, List<int> items) async {
+    outer:
+    {
+      await load();
+      if (value == 1) break outer;
+      if (isClosed) return;
+    }
+    [!emit!](1);
+  }
+}
+''');
+
+  Future<void> test_continueToLaterCase() => check(r'''
+import 'package:bloc/bloc.dart';
+
+Future<void> load() async {}
+
+class C extends Cubit<int> {
+  C() : super(0);
+
+  Future<void> f(int value, List<int> items) async {
+    switch (value) {
+      case 1:
+        await load();
+        continue other;
+      other:
+      case 2:
+        [!emit!](1);
+    }
+  }
+}
+''');
+
+  Future<void> test_continueToEarlierCase() => check(r'''
+import 'package:bloc/bloc.dart';
+
+Future<void> load() async {}
+
+class C extends Cubit<int> {
+  C() : super(0);
+
+  Future<void> f(int value, List<int> items) async {
+    switch (value) {
+      other:
+      case 1:
+        [!emit!](1);
+      case 2:
+        await load();
+        continue other;
+    }
+  }
+}
+''');
+
+  Future<void> test_breakThroughFinallyWithAwait() => check(r'''
+import 'package:bloc/bloc.dart';
+
+Future<void> load() async {}
+
+class C extends Cubit<int> {
+  C() : super(0);
+
+  Future<void> f(int value, List<int> items) async {
+    for (final _ in items) {
+      try {
+        break;
+      } finally {
+        await load();
+      }
+    }
+    [!emit!](1);
+  }
+}
+''');
+
+  Future<void> test_continueThroughFinallyWithAwait() => check(r'''
+import 'package:bloc/bloc.dart';
+
+Future<void> load() async {}
+
+class C extends Cubit<int> {
+  C() : super(0);
+
+  Future<void> f(int value, List<int> items) async {
+    for (final _ in items) {
+      try {
+        continue;
+      } finally {
+        await load();
+      }
+    }
+    [!emit!](1);
+  }
+}
+''');
+
+  Future<void> test_breakThroughFinallyWithCheck_noLint() => check(r'''
+import 'package:bloc/bloc.dart';
+
+Future<void> load() async {}
+
+class C extends Cubit<int> {
+  C() : super(0);
+
+  Future<void> f(int value, List<int> items) async {
+    for (final _ in items) {
+      try {
+        await load();
+        break;
+      } finally {
+        if (isClosed) return;
+      }
+    }
+    emit(1);
+  }
+}
+''');
+
+  Future<void> test_breakInsideTryWithFinally_noLint() => check(r'''
+import 'package:bloc/bloc.dart';
+
+Future<void> load() async {}
+
+class C extends Cubit<int> {
+  C() : super(0);
+
+  Future<void> f(int value, List<int> items) async {
+    try {
+      for (final _ in items) {
+        await load();
+        break;
+      }
+      if (isClosed) return;
+    } finally {
+      print(1);
+    }
+    emit(1);
+  }
+}
+''');
+
+  Future<void> test_labeledBreakThroughFinallyWithAwait() => check(r'''
+import 'package:bloc/bloc.dart';
+
+Future<void> load() async {}
+
+class C extends Cubit<int> {
+  C() : super(0);
+
+  Future<void> f(int value, List<int> items) async {
+    outer:
+    for (final _ in items) {
+      for (final _ in items) {
+        try {
+          break outer;
+        } finally {
+          await load();
+        }
+      }
+      if (isClosed) return;
+    }
+    [!emit!](1);
+  }
+}
+''');
 }

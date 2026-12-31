@@ -57,14 +57,17 @@ class _Visitor extends SimpleAstVisitor<void> {
   }
 }
 
+typedef _Jump = (AstNode? target, {bool isBreak});
+
 /// Follows the control flow of a function body, tracking whether the cubit may have been closed.
 ///
 /// The state is true when an `await` happened since the last `isClosed` check, false when it's safe to emit, and null
 /// when the code can't be reached.
 class _Flow {
   final Set<SimpleIdentifier> unsafeEmits = {};
-  final List<List<bool?>> _breaks = [];
-  final List<List<bool?>> _continues = [];
+
+  /// The states of the jumps to each enclosing statement or switch case.
+  Map<_Jump, Set<bool>> _jumps = {};
 
   void run(FunctionBody body) => _visitChildren(body, false);
 
@@ -104,11 +107,17 @@ class _Flow {
         _visitChildren(node, state);
         return null;
       case BreakStatement():
-        _breaks.lastOrNull?.add(state);
+        _jumps[(_unlabeled(node.target), isBreak: true)]?.add(state);
         return null;
       case ContinueStatement():
-        _continues.lastOrNull?.add(state);
+        _jumps[(_unlabeled(node.target), isBreak: false)]?.add(state);
         return null;
+      case LabeledStatement():
+        final jump = (_unlabeled(node), isBreak: true);
+        final breaks = _jumps[jump] = {};
+        final end = _visit(node.statement, state);
+        _jumps.remove(jump);
+        return _join([end, ...breaks]);
       case IfStatement():
         return _if(node.expression, node.caseClause, node.thenStatement, node.elseStatement, state);
       case IfElement():
@@ -124,13 +133,13 @@ class _Flow {
         final isAnd = node.operator.type == TokenType.AMPERSAND_AMPERSAND;
         return _join([left, _visit(node.rightOperand, _refine(node.leftOperand, left, result: isAnd))]);
       case WhileStatement():
-        return _loop(state, condition: node.condition, body: node.body);
+        return _loop(node, state, condition: node.condition, body: node.body);
       case DoStatement():
-        return _loop(state, condition: node.condition, body: node.body, conditionFirst: false);
+        return _loop(node, state, condition: node.condition, body: node.body, conditionFirst: false);
       case ForStatement():
-        return _for(node.forLoopParts, node.body, state, isAsync: node.awaitKeyword != null);
+        return _for(node, node.forLoopParts, node.body, state, isAsync: node.awaitKeyword != null);
       case ForElement():
-        return _for(node.forLoopParts, node.body, state, isAsync: node.awaitKeyword != null);
+        return _for(node, node.forLoopParts, node.body, state, isAsync: node.awaitKeyword != null);
       case TryStatement():
         return _try(node, state);
       case SwitchStatement():
@@ -181,9 +190,28 @@ class _Flow {
   }
 
   bool? _switchStatement(SwitchStatement node, bool? state) {
-    var value = _visit(node.expression, state);
-    final breaks = <bool?>[];
-    _breaks.add(breaks);
+    final value = _visit(node.expression, state);
+    final breaks = _jumps[(node, isBreak: true)] = {};
+    final continues = {for (final member in node.members) member: _jumps[(member, isBreak: false)] = {}};
+    int countContinues() => continues.values.fold(0, (count, states) => count + states.length);
+
+    bool? end;
+    int known;
+    // A `continue` can jump back to an earlier case, which then has to be checked again.
+    do {
+      known = countContinues();
+      end = _cases(node, value, continues);
+    } while (countContinues() > known);
+
+    _jumps.remove((node, isBreak: true));
+    for (final member in node.members) {
+      _jumps.remove((member, isBreak: false));
+    }
+    return _join([end, ...breaks]);
+  }
+
+  bool? _cases(SwitchStatement node, bool? state, Map<SwitchMember, Set<bool>> continues) {
+    var value = state;
     final ends = <bool?>[];
     // Labels that share a body are separate members, where only the last one has statements.
     var pending = <bool?>[];
@@ -196,14 +224,14 @@ class _Flow {
       } else {
         pending.add(value);
       }
+      pending.addAll(continues[member]!);
       if (member.statements.isEmpty) {
         continue;
       }
       ends.add(_statements(member.statements, _join(pending)));
       pending = [];
     }
-    _breaks.removeLast();
-    return _join([...ends, ...pending, ...breaks, if (!hasDefault && !_isExhaustive(node)) value]);
+    return _join([...ends, ...pending, if (!hasDefault && !_isExhaustive(node)) value]);
   }
 
   bool _isExhaustive(SwitchStatement node) {
@@ -216,15 +244,25 @@ class _Flow {
     _ => false,
   };
 
+  AstNode? _unlabeled(AstNode? node) => node is LabeledStatement ? _unlabeled(node.statement) : node;
+
   bool? _statements(Iterable<Statement> statements, bool? state) =>
       statements.fold(state, (current, statement) => _visit(statement, current));
 
   bool? _try(TryStatement node, bool? state) {
+    final outerJumps = _jumps;
+    _jumps = {for (final jump in outerJumps.keys) jump: {}};
     final body = _visit(node.body, state);
     // The error can come from any point in the body, including right after an await.
     final afterError = state == true || _hasAwait(node.body);
     final end = _join([body, for (final clause in node.catchClauses) _visit(clause.body, afterError)]);
     final finallyBlock = node.finallyBlock;
+    final jumps = _jumps;
+    _jumps = outerJumps;
+    // Jumps out of the try statement run the finally block first.
+    for (final MapEntry(key: jump, value: states) in jumps.entries) {
+      _jumps[jump]!.addAll(states.map((it) => _visit(finallyBlock, it)).nonNulls);
+    }
     if (finallyBlock == null) {
       return end;
     }
@@ -239,21 +277,22 @@ class _Flow {
     return _visit(finallyBlock, end);
   }
 
-  bool? _for(ForLoopParts parts, AstNode body, bool? state, {required bool isAsync}) {
+  bool? _for(AstNode node, ForLoopParts parts, AstNode body, bool? state, {required bool isAsync}) {
     switch (parts) {
       case ForEachParts():
-        return _loop(_visit(parts.iterable, state), body: body, isAsync: isAsync);
+        return _loop(node, _visit(parts.iterable, state), body: body, isAsync: isAsync);
       case ForParts():
         final initial = switch (parts) {
           ForPartsWithDeclarations() => _visit(parts.variables, state),
           ForPartsWithExpression() => _visit(parts.initialization, state),
           ForPartsWithPattern() => _visit(parts.variables, state),
         };
-        return _loop(initial, condition: parts.condition, body: body, updaters: parts.updaters);
+        return _loop(node, initial, condition: parts.condition, body: body, updaters: parts.updaters);
     }
   }
 
   bool? _loop(
+    AstNode node,
     bool? state, {
     required AstNode body,
     Expression? condition,
@@ -265,10 +304,8 @@ class _Flow {
     bool? exit;
     // The second pass covers the state left behind by a previous iteration.
     for (var pass = 0; pass < 2; pass++) {
-      final breaks = <bool?>[];
-      final continues = <bool?>[];
-      _breaks.add(breaks);
-      _continues.add(continues);
+      final breaks = _jumps[(node, isBreak: true)] = {};
+      final continues = _jumps[(node, isBreak: false)] = {};
 
       var current = isAsync && entry != null ? true : entry;
       final exits = <bool?>[];
@@ -287,8 +324,9 @@ class _Flow {
         current = _refine(condition, checked, result: true);
       }
 
-      _breaks.removeLast();
-      _continues.removeLast();
+      _jumps
+        ..remove((node, isBreak: true))
+        ..remove((node, isBreak: false));
       exit = _join([...exits, ...breaks]);
       entry = _join([entry, current]);
     }
