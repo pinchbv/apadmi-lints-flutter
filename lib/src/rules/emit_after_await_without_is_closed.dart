@@ -29,7 +29,6 @@ class EmitAfterAwaitWithoutIsClosed extends AnalysisRule {
     final visitor = _Visitor(this);
     registry
       ..addMethodDeclaration(this, visitor)
-      ..addConstructorDeclaration(this, visitor)
       ..addFunctionExpression(this, visitor);
   }
 }
@@ -41,9 +40,6 @@ class _Visitor extends SimpleAstVisitor<void> {
 
   @override
   void visitMethodDeclaration(MethodDeclaration node) => _check(node.body);
-
-  @override
-  void visitConstructorDeclaration(ConstructorDeclaration node) => _check(node.body);
 
   // Closures run on their own time, so each one is analyzed separately.
   @override
