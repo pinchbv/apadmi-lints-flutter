@@ -5,6 +5,7 @@ import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:analyzer/dart/element/element.dart';
 import 'package:analyzer/error/error.dart';
+import 'package:apadmi_lints/src/utils.dart';
 
 class SuperKeyLast extends AnalysisRule {
   SuperKeyLast()
@@ -31,6 +32,9 @@ class _Visitor extends SimpleAstVisitor<void> {
 
   @override
   void visitConstructorDeclaration(ConstructorDeclaration node) {
+    if (!isOrExtends(node.declaredFragment?.element.enclosingElement.thisType, 'Widget', flutterPackages)) {
+      return;
+    }
     final parameters = node.parameters.parameters;
     final index = parameters.indexWhere((it) => _isSuper(it) && it.isNamed && it.name?.lexeme == 'key');
     if (index >= 0 && parameters.skip(index).any((it) => !_isSuper(it))) {

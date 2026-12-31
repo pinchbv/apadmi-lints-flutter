@@ -42,4 +42,38 @@ class A extends Widget {
   const A({super.key});
 }
 ''');
+
+  Future<void> test_notAWidget_noLint() => check(r'''
+class Entry {
+  const Entry({this.key});
+  final int? key;
+}
+
+class CacheEntry extends Entry {
+  const CacheEntry({super.key, required this.b});
+  final int b;
+}
+''');
+
+  Future<void> test_statefulWidget() => check(r'''
+import 'package:flutter/widgets.dart';
+
+class A extends StatefulWidget {
+  const A({[!super.key!], required this.b});
+  final int b;
+}
+''');
+
+  Future<void> test_customBaseWidget() => check(r'''
+import 'package:flutter/widgets.dart';
+
+abstract class Base extends StatelessWidget {
+  const Base({super.key});
+}
+
+abstract class A extends Base {
+  const A({[!super.key!], required this.b});
+  final int b;
+}
+''');
 }
