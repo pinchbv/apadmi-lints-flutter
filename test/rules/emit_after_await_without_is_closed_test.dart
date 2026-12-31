@@ -739,4 +739,167 @@ class C extends Cubit<int> {
   }
 }
 ''');
+
+  Future<void> test_earlierCatchAllGuard_noLint() => check(r'''
+import 'package:bloc/bloc.dart';
+
+Future<int> load() async => 1;
+
+Future<bool> isValid(int value) async => true;
+
+class C extends Cubit<int> {
+  C() : super(0);
+
+  Future<void> f(int value) async {
+    switch (await load()) {
+      case _ when isClosed:
+        return;
+      default:
+        emit(1);
+    }
+  }
+}
+''');
+
+  Future<void> test_earlierGuardWithPattern() => check(r'''
+import 'package:bloc/bloc.dart';
+
+Future<int> load() async => 1;
+
+Future<bool> isValid(int value) async => true;
+
+class C extends Cubit<int> {
+  C() : super(0);
+
+  Future<void> f(int value) async {
+    switch (await load()) {
+      case 1 when isClosed:
+        return;
+      default:
+        [!emit!](1);
+    }
+  }
+}
+''');
+
+  Future<void> test_awaitInEarlierGuard() => check(r'''
+import 'package:bloc/bloc.dart';
+
+Future<int> load() async => 1;
+
+Future<bool> isValid(int value) async => true;
+
+class C extends Cubit<int> {
+  C() : super(0);
+
+  Future<void> f(int value) async {
+    switch (value) {
+      case 1 when await isValid(value):
+        return;
+      default:
+        [!emit!](1);
+    }
+  }
+}
+''');
+
+  Future<void> test_awaitInUnrelatedCase_noLint() => check(r'''
+import 'package:bloc/bloc.dart';
+
+Future<int> load() async => 1;
+
+Future<bool> isValid(int value) async => true;
+
+class C extends Cubit<int> {
+  C() : super(0);
+
+  Future<void> f(int value) async {
+    switch (value) {
+      case 1:
+        await load();
+      default:
+        emit(1);
+    }
+  }
+}
+''');
+
+  Future<void> test_afterSwitchWithCatchAllGuard_noLint() => check(r'''
+import 'package:bloc/bloc.dart';
+
+Future<int> load() async => 1;
+
+Future<bool> isValid(int value) async => true;
+
+class C extends Cubit<int> {
+  C() : super(0);
+
+  Future<void> f(int value) async {
+    switch (await load()) {
+      case _ when isClosed:
+        return;
+      case 1:
+        print(1);
+    }
+    emit(1);
+  }
+}
+''');
+
+  Future<void> test_earlierCatchAllGuardInExpression_noLint() => check(r'''
+import 'package:bloc/bloc.dart';
+
+Future<int> load() async => 1;
+
+Future<bool> isValid(int value) async => true;
+
+class C extends Cubit<int> {
+  C() : super(0);
+
+  Future<void> f(int value) async {
+    return switch (await load()) {
+      _ when isClosed => null,
+      _ => emit(1),
+    };
+  }
+}
+''');
+
+  Future<void> test_earlierGuardWithPatternInExpression() => check(r'''
+import 'package:bloc/bloc.dart';
+
+Future<int> load() async => 1;
+
+Future<bool> isValid(int value) async => true;
+
+class C extends Cubit<int> {
+  C() : super(0);
+
+  Future<void> f(int value) async {
+    return switch (await load()) {
+      1 when isClosed => null,
+      _ => [!emit!](1),
+    };
+  }
+}
+''');
+
+  Future<void> test_awaitInEarlierGuardInExpression() => check(r'''
+import 'package:bloc/bloc.dart';
+
+Future<int> load() async => 1;
+
+Future<bool> isValid(int value) async => true;
+
+class C extends Cubit<int> {
+  C() : super(0);
+
+  Future<void> f(int value) async {
+    return switch (value) {
+      1 when await isValid(value) => null,
+      _ => [!emit!](1),
+    };
+  }
+}
+''');
 }

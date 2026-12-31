@@ -136,10 +136,7 @@ class _Flow {
       case SwitchStatement():
         return _switchStatement(node, state);
       case SwitchExpression():
-        final value = _visit(node.expression, state);
-        return _join([
-          for (final member in node.cases) _visit(member.expression, _guard(member.guardedPattern.whenClause, value)),
-        ]);
+        return _switchExpression(node, state);
       default:
         return _visitChildren(node, state);
     }
@@ -153,20 +150,38 @@ class _Flow {
         _visit(elseNode, _refine(expression, value, result: false)),
       ]);
     }
-    final CaseClause(guardedPattern: GuardedPattern(:pattern, :whenClause)) = caseClause;
-    // The guard only runs when the pattern matches, so a failed match skips its check.
-    final failed = _join([
-      if (!_matchesAll(pattern)) value,
-      if (whenClause != null) _refine(whenClause.expression, _visit(whenClause.expression, value), result: false),
+    final pattern = caseClause.guardedPattern;
+    return _join([
+      _visit(thenNode, _guard(pattern.whenClause, value)),
+      _visit(elseNode, _afterNoMatch(pattern, value)),
     ]);
-    return _join([_visit(thenNode, _guard(whenClause, value)), _visit(elseNode, failed)]);
+  }
+
+  /// The state when [node] didn't match, which is null if it always matches.
+  bool? _afterNoMatch(GuardedPattern node, bool? state) {
+    final guard = node.whenClause?.expression;
+    // The guard only runs when the pattern matches, so a failed match skips its check.
+    return _join([
+      if (!_matchesAll(node.pattern)) state,
+      if (guard != null) _refine(guard, _visit(guard, state), result: false),
+    ]);
   }
 
   bool? _guard(WhenClause? clause, bool? state) =>
       clause == null ? state : _refine(clause.expression, _visit(clause.expression, state), result: true);
 
+  bool? _switchExpression(SwitchExpression node, bool? state) {
+    var value = _visit(node.expression, state);
+    final ends = <bool?>[];
+    for (final member in node.cases) {
+      ends.add(_visit(member.expression, _guard(member.guardedPattern.whenClause, value)));
+      value = _afterNoMatch(member.guardedPattern, value);
+    }
+    return _join(ends);
+  }
+
   bool? _switchStatement(SwitchStatement node, bool? state) {
-    final value = _visit(node.expression, state);
+    var value = _visit(node.expression, state);
     final breaks = <bool?>[];
     _breaks.add(breaks);
     final ends = <bool?>[];
@@ -175,7 +190,12 @@ class _Flow {
     var hasDefault = false;
     for (final member in node.members) {
       hasDefault = hasDefault || member is SwitchDefault;
-      pending.add(member is SwitchPatternCase ? _guard(member.guardedPattern.whenClause, value) : value);
+      if (member is SwitchPatternCase) {
+        pending.add(_guard(member.guardedPattern.whenClause, value));
+        value = _afterNoMatch(member.guardedPattern, value);
+      } else {
+        pending.add(value);
+      }
       if (member.statements.isEmpty) {
         continue;
       }
@@ -188,13 +208,8 @@ class _Flow {
 
   bool _isExhaustive(SwitchStatement node) {
     final type = node.expression.staticType;
-    return type != null && (type.isDartCoreBool || isEnumOrSealed(type.element)) || node.members.any(_isCatchAll);
+    return type != null && (type.isDartCoreBool || isEnumOrSealed(type.element));
   }
-
-  bool _isCatchAll(SwitchMember member) =>
-      member is SwitchPatternCase &&
-      member.guardedPattern.whenClause == null &&
-      _matchesAll(member.guardedPattern.pattern);
 
   bool _matchesAll(DartPattern pattern) => switch (pattern) {
     WildcardPattern(:final type) || DeclaredVariablePattern(:final type) => type == null,
