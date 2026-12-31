@@ -93,7 +93,7 @@ class _Flow {
     switch (node) {
       case FunctionExpression():
         return state;
-      case AwaitExpression():
+      case AwaitExpression() || YieldStatement():
         return _visitChildren(node, state) == null ? null : true;
       case MethodInvocation():
         final after = _visitChildren(node, state);
@@ -171,7 +171,7 @@ class _Flow {
     final guard = node.whenClause?.expression;
     // The guard only runs when the pattern matches, so a failed match skips its check.
     return _join([
-      if (!_matchesAll(node.pattern)) state,
+      if (!matchesAll(node.pattern)) state,
       if (guard != null) _refine(guard, _visit(guard, state), result: false),
     ]);
   }
@@ -238,11 +238,6 @@ class _Flow {
     final type = node.expression.staticType;
     return type != null && (type.isDartCoreBool || isEnumOrSealed(type.element));
   }
-
-  bool _matchesAll(DartPattern pattern) => switch (pattern) {
-    WildcardPattern(:final type) || DeclaredVariablePattern(:final type) => type == null,
-    _ => false,
-  };
 
   AstNode? _unlabeled(AstNode? node) => node is LabeledStatement ? _unlabeled(node.statement) : node;
 
@@ -397,6 +392,9 @@ class _AwaitFinder extends RecursiveAstVisitor<void> {
 
   @override
   void visitAwaitExpression(AwaitExpression node) => found = true;
+
+  @override
+  void visitYieldStatement(YieldStatement node) => found = true;
 
   @override
   void visitForStatement(ForStatement node) {

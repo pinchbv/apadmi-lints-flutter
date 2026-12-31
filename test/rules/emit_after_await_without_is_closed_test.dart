@@ -1435,4 +1435,33 @@ class C extends Cubit<int> {
   }
 }
 ''');
+
+  Future<void> test_yield() => check(r'''
+import 'package:bloc/bloc.dart';
+
+class C extends Cubit<int> {
+  C() : super(0);
+
+  Stream<int> f() async* {
+    yield 1;
+    [!emit!](1);
+  }
+}
+''');
+
+  Future<void> test_yieldInTry() => check(r'''
+import 'package:bloc/bloc.dart';
+
+class C extends Cubit<int> {
+  C() : super(0);
+
+  Stream<int> f(Stream<int> other) async* {
+    try {
+      yield* other;
+    } catch (_) {
+      [!emit!](1);
+    }
+  }
+}
+''');
 }
