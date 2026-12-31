@@ -300,6 +300,7 @@ class _Flow {
     bool conditionFirst = true,
     bool isAsync = false,
   }) {
+    final endless = _isEndless(node, condition);
     var entry = state;
     bool? exit;
     // The second pass covers the state left behind by a previous iteration.
@@ -311,7 +312,9 @@ class _Flow {
       final exits = <bool?>[];
       if (conditionFirst) {
         final checked = _visit(condition, current);
-        exits.add(condition == null ? checked : _refine(condition, checked, result: false));
+        if (!endless) {
+          exits.add(condition == null ? checked : _refine(condition, checked, result: false));
+        }
         current = condition == null ? checked : _refine(condition, checked, result: true);
       }
       current = _join([_visit(body, current), ...continues]);
@@ -320,7 +323,9 @@ class _Flow {
       }
       if (!conditionFirst && condition != null) {
         final checked = _visit(condition, current);
-        exits.add(_refine(condition, checked, result: false));
+        if (!endless) {
+          exits.add(_refine(condition, checked, result: false));
+        }
         current = _refine(condition, checked, result: true);
       }
 
@@ -332,6 +337,12 @@ class _Flow {
     }
     return exit;
   }
+
+  /// Whether the loop can only be left by a jump.
+  bool _isEndless(AstNode loop, Expression? condition) => switch (loop) {
+    ForStatement(forLoopParts: ForParts()) || ForElement(forLoopParts: ForParts()) when condition == null => true,
+    _ => condition is BooleanLiteral && condition.value,
+  };
 
   /// The state after [condition] evaluated to [result], which is safe if that proves the cubit is still open.
   bool? _refine(Expression condition, bool? state, {required bool result}) =>
@@ -390,6 +401,12 @@ class _AwaitFinder extends RecursiveAstVisitor<void> {
   void visitForStatement(ForStatement node) {
     found = found || node.awaitKeyword != null;
     super.visitForStatement(node);
+  }
+
+  @override
+  void visitForElement(ForElement node) {
+    found = found || node.awaitKeyword != null;
+    super.visitForElement(node);
   }
 
   @override

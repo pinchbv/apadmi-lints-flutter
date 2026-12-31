@@ -1141,4 +1141,115 @@ class C extends Cubit<int> {
   }
 }
 ''');
+
+  Future<void> test_awaitForInCollectionInTry() => check(r'''
+import 'package:bloc/bloc.dart';
+
+Future<void> load() async {}
+
+class C extends Cubit<int> {
+  C() : super(0);
+
+  Future<void> f(int value, Stream<int> stream) async {
+    try {
+      print([await for (final x in stream) x]);
+    } catch (_) {
+      [!emit!](1);
+    }
+  }
+}
+''');
+
+  Future<void> test_afterWhileTrue_noLint() => check(r'''
+import 'package:bloc/bloc.dart';
+
+Future<void> load() async {}
+
+class C extends Cubit<int> {
+  C() : super(0);
+
+  Future<void> f(int value, Stream<int> stream) async {
+    while (true) {
+      if (isClosed) return;
+      if (value == 1) break;
+      await load();
+    }
+    emit(1);
+  }
+}
+''');
+
+  Future<void> test_afterEndlessFor_noLint() => check(r'''
+import 'package:bloc/bloc.dart';
+
+Future<void> load() async {}
+
+class C extends Cubit<int> {
+  C() : super(0);
+
+  Future<void> f(int value, Stream<int> stream) async {
+    for (;;) {
+      if (isClosed) return;
+      if (value == 1) break;
+      await load();
+    }
+    emit(1);
+  }
+}
+''');
+
+  Future<void> test_afterDoWhileTrue_noLint() => check(r'''
+import 'package:bloc/bloc.dart';
+
+Future<void> load() async {}
+
+class C extends Cubit<int> {
+  C() : super(0);
+
+  Future<void> f(int value, Stream<int> stream) async {
+    do {
+      if (isClosed) return;
+      if (value == 1) break;
+      await load();
+    } while (true);
+    emit(1);
+  }
+}
+''');
+
+  Future<void> test_breakAfterAwaitInWhileTrue() => check(r'''
+import 'package:bloc/bloc.dart';
+
+Future<void> load() async {}
+
+class C extends Cubit<int> {
+  C() : super(0);
+
+  Future<void> f(int value, Stream<int> stream) async {
+    while (true) {
+      await load();
+      if (value == 1) break;
+    }
+    [!emit!](1);
+  }
+}
+''');
+
+  Future<void> test_afterWhileWithCondition() => check(r'''
+import 'package:bloc/bloc.dart';
+
+Future<void> load() async {}
+
+class C extends Cubit<int> {
+  C() : super(0);
+
+  Future<void> f(int value, Stream<int> stream) async {
+    while (value > 1) {
+      if (isClosed) return;
+      await load();
+    }
+    [!emit!](1);
+  }
+}
+''');
 }
