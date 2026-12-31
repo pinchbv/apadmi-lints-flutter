@@ -258,4 +258,135 @@ int f() {
   }
 }
 ''');
+
+  Future<void> test_throwCaughtByNestedCatchAll() => check(r'''
+void run() {}
+
+Object? f(Object? cached) {
+  try {
+    run();
+  } [!catch!] (_) {
+    try {
+      if (cached == null) throw Exception();
+      return cached;
+    } catch (e) {
+      print(e);
+    }
+  }
+  return null;
+}
+''');
+
+  Future<void> test_throwNotCaughtByNestedTyped_noLint() => check(r'''
+class Other implements Exception {}
+
+void run() {}
+
+Object? f(Object? cached) {
+  try {
+    run();
+  } catch (_) {
+    try {
+      if (cached == null) throw Exception();
+      run();
+    } on Other {
+      run();
+    }
+  }
+  return null;
+}
+''');
+
+  Future<void> test_throwInNestedFinally_noLint() => check(r'''
+void run() {}
+
+Object? f(Object? cached) {
+  try {
+    run();
+  } catch (_) {
+    try {
+      throw Exception();
+    } finally {
+      run();
+    }
+  }
+  return null;
+}
+''');
+
+  Future<void> test_errorUsedInNestedTry_noLint() => check(r'''
+void run() {}
+
+Object? f(Object? cached) {
+  try {
+    run();
+  } catch (e) {
+    try {
+      throw e;
+    } catch (e2) {
+      print(e2);
+    }
+  }
+  return null;
+}
+''');
+
+  Future<void> test_logInNestedCatch() => check(r'''
+import 'package:logging/logging.dart';
+
+final log = Logger('x');
+void run() {}
+
+Object? f(Object? cached) {
+  try {
+    run();
+  } [!catch!] (_) {
+    try {
+      return cached;
+    } catch (e, s) {
+      log.severe('no cache', e, s);
+    }
+  }
+  return null;
+}
+''');
+
+  Future<void> test_logInNestedTry_noLint() => check(r'''
+import 'package:logging/logging.dart';
+
+final log = Logger('x');
+void run() {}
+
+Object? f(Object? cached) {
+  try {
+    run();
+  } catch (_) {
+    try {
+      log.warning('using the cache');
+      return cached;
+    } catch (e) {
+      print(e);
+    }
+  }
+  return null;
+}
+''');
+
+  Future<void> test_logInCallback_noLint() => check(r'''
+import 'package:logging/logging.dart';
+
+final log = Logger('x');
+void later(void Function() f) {}
+
+void run() {}
+
+Object? f(Object? cached) {
+  try {
+    run();
+  } catch (_) {
+    later(() => log.warning('failed'));
+  }
+  return null;
+}
+''');
 }

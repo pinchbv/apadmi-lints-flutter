@@ -49,14 +49,14 @@ class _Visitor extends SimpleAstVisitor<void> {
       rule.reportAtToken(node.catchKeyword ?? node.onKeyword!);
     }
   }
+}
 
-  bool _catchesEverything(CatchClause node) {
-    final type = node.exceptionType?.type;
-    final element = type?.element;
-    return type == null ||
-        type is DynamicType ||
-        const {'Object', 'Exception', 'Error'}.contains(element?.name) && element!.library!.isDartCore;
-  }
+bool _catchesEverything(CatchClause node) {
+  final type = node.exceptionType?.type;
+  final element = type?.element;
+  return type == null ||
+      type is DynamicType ||
+      const {'Object', 'Exception', 'Error'}.contains(element?.name) && element?.library?.isDartCore == true;
 }
 
 class _HandlingFinder extends RecursiveAstVisitor<void> {
@@ -65,38 +65,52 @@ class _HandlingFinder extends RecursiveAstVisitor<void> {
   final Set<Element> parameters;
   bool found = false;
 
-  /// The number of nested catch clauses and functions around the current node, whose throws don't handle this error.
-  int _nesting = 0;
+  /// Whether a throw at the current node leaves the catch clause.
+  bool _throwEscapes = true;
+
+  /// Whether the current node is in a nested catch clause, which handles another error.
+  bool _inNestedCatch = false;
 
   @override
   void visitSimpleIdentifier(SimpleIdentifier node) => found = found || parameters.contains(node.element);
 
   @override
-  void visitRethrowExpression(RethrowExpression node) => found = found || _nesting == 0;
+  void visitRethrowExpression(RethrowExpression node) => found = found || _throwEscapes;
 
   @override
   void visitThrowExpression(ThrowExpression node) {
-    found = found || _nesting == 0;
+    found = found || _throwEscapes;
     super.visitThrowExpression(node);
   }
 
   @override
-  void visitCatchClause(CatchClause node) {
-    _nesting++;
-    super.visitCatchClause(node);
-    _nesting--;
+  void visitTryStatement(TryStatement node) {
+    _withoutEscape(node.body, when: node.catchClauses.any(_catchesEverything));
+    node.catchClauses.accept(this);
+    node.finallyBlock?.accept(this);
   }
 
   @override
-  void visitFunctionExpression(FunctionExpression node) {
-    _nesting++;
-    super.visitFunctionExpression(node);
-    _nesting--;
+  void visitCatchClause(CatchClause node) {
+    final wasInNestedCatch = _inNestedCatch;
+    _inNestedCatch = true;
+    _withoutEscape(node.body);
+    _inNestedCatch = wasInNestedCatch;
+  }
+
+  @override
+  void visitFunctionExpression(FunctionExpression node) => _withoutEscape(node.body);
+
+  void _withoutEscape(AstNode node, {bool when = true}) {
+    final escaped = _throwEscapes;
+    _throwEscapes = escaped && !when;
+    node.accept(this);
+    _throwEscapes = escaped;
   }
 
   @override
   void visitMethodInvocation(MethodInvocation node) {
-    found = found || isLogger(node.realTarget?.staticType);
+    found = found || !_inNestedCatch && isLogger(node.realTarget?.staticType);
     super.visitMethodInvocation(node);
   }
 }
