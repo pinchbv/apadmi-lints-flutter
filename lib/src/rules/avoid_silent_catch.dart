@@ -4,6 +4,7 @@ import 'package:analyzer/analysis_rule/rule_visitor_registry.dart';
 import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:analyzer/dart/element/element.dart';
+import 'package:analyzer/dart/element/type.dart';
 import 'package:analyzer/error/error.dart';
 import 'package:apadmi_lints/src/utils.dart';
 
@@ -51,8 +52,10 @@ class _Visitor extends SimpleAstVisitor<void> {
 
   bool _catchesEverything(CatchClause node) {
     final type = node.exceptionType?.type;
+    final element = type?.element;
     return type == null ||
-        const {'Object', 'Exception', 'Error', 'dynamic'}.contains(type.element?.name ?? type.getDisplayString());
+        type is DynamicType ||
+        const {'Object', 'Exception', 'Error'}.contains(element?.name) && element!.library!.isDartCore;
   }
 }
 

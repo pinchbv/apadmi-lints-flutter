@@ -215,4 +215,47 @@ void f() {
   }
 }
 ''');
+
+  Future<void> test_ownErrorClass_noLint() => check(r'''
+class Error {}
+
+void run() {}
+
+int f() {
+  try {
+    run();
+    return 1;
+  } on Error {
+    return 0;
+  }
+}
+''');
+
+  Future<void> test_ownExceptionClass_noLint() => check(r'''
+class Exception {}
+
+void run() {}
+
+int f() {
+  try {
+    run();
+    return 1;
+  } on Exception {
+    return 0;
+  }
+}
+''');
+
+  Future<void> test_coreException() => check(r'''
+void run() {}
+
+int f() {
+  try {
+    run();
+    return 1;
+  } [!on!] Exception {
+    return 0;
+  }
+}
+''');
 }
