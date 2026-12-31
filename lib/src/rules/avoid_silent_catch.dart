@@ -62,14 +62,34 @@ class _HandlingFinder extends RecursiveAstVisitor<void> {
   final Set<Element> parameters;
   bool found = false;
 
+  /// The number of nested catch clauses and functions around the current node, whose throws don't handle this error.
+  int _nesting = 0;
+
   @override
   void visitSimpleIdentifier(SimpleIdentifier node) => found = found || parameters.contains(node.element);
 
   @override
-  void visitRethrowExpression(RethrowExpression node) => found = true;
+  void visitRethrowExpression(RethrowExpression node) => found = found || _nesting == 0;
 
   @override
-  void visitThrowExpression(ThrowExpression node) => found = true;
+  void visitThrowExpression(ThrowExpression node) {
+    found = found || _nesting == 0;
+    super.visitThrowExpression(node);
+  }
+
+  @override
+  void visitCatchClause(CatchClause node) {
+    _nesting++;
+    super.visitCatchClause(node);
+    _nesting--;
+  }
+
+  @override
+  void visitFunctionExpression(FunctionExpression node) {
+    _nesting++;
+    super.visitFunctionExpression(node);
+    _nesting--;
+  }
 
   @override
   void visitMethodInvocation(MethodInvocation node) {

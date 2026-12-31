@@ -122,4 +122,97 @@ void f() {
   }
 }
 ''');
+
+  Future<void> test_rethrowInNestedCatch() => check(r'''
+void run() {}
+
+void f() {
+  try {
+    run();
+  } [!catch!] (_) {
+    try {
+      run();
+    } catch (_) {
+      rethrow;
+    }
+  }
+}
+''');
+
+  Future<void> test_throwInNestedCatch() => check(r'''
+void run() {}
+
+void f() {
+  try {
+    run();
+  } [!catch!] (_) {
+    try {
+      run();
+    } catch (_) {
+      throw Exception();
+    }
+  }
+}
+''');
+
+  Future<void> test_throwInCallback() => check(r'''
+void Function()? onRetry;
+
+void run() {}
+
+void f() {
+  try {
+    run();
+  } [!catch!] (_) {
+    onRetry = () => throw Exception();
+  }
+}
+''');
+
+  Future<void> test_errorUsedInCallback_noLint() => check(r'''
+void Function()? onRetry;
+
+void run() {}
+
+void f() {
+  try {
+    run();
+  } catch (e) {
+    onRetry = () => print(e);
+  }
+}
+''');
+
+  Future<void> test_errorUsedInNestedCatch_noLint() => check(r'''
+void run() {}
+
+void f() {
+  try {
+    run();
+  } catch (e) {
+    try {
+      run();
+    } catch (_) {
+      throw e;
+    }
+  }
+}
+''');
+
+  Future<void> test_rethrowAfterNestedCatch_noLint() => check(r'''
+void run() {}
+
+void f() {
+  try {
+    run();
+  } catch (_) {
+    try {
+      run();
+    } catch (e) {
+      print(e);
+    }
+    rethrow;
+  }
+}
+''');
 }
