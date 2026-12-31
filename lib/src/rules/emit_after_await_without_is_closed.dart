@@ -110,17 +110,9 @@ class _Flow {
         _continues.lastOrNull?.add(state);
         return null;
       case IfStatement():
-        final condition = _visit(node.expression, state);
-        return _join([
-          _visit(node.thenStatement, _refine(node.expression, condition, result: true)),
-          _visit(node.elseStatement, _refine(node.expression, condition, result: false)),
-        ]);
+        return _if(node.expression, node.caseClause, node.thenStatement, node.elseStatement, state);
       case IfElement():
-        final condition = _visit(node.expression, state);
-        return _join([
-          _visit(node.thenElement, _refine(node.expression, condition, result: true)),
-          _visit(node.elseElement, _refine(node.expression, condition, result: false)),
-        ]);
+        return _if(node.expression, node.caseClause, node.thenElement, node.elseElement, state);
       case ConditionalExpression():
         final condition = _visit(node.condition, state);
         return _join([
@@ -151,6 +143,23 @@ class _Flow {
       default:
         return _visitChildren(node, state);
     }
+  }
+
+  bool? _if(Expression expression, CaseClause? caseClause, AstNode thenNode, AstNode? elseNode, bool? state) {
+    final value = _visit(expression, state);
+    if (caseClause == null) {
+      return _join([
+        _visit(thenNode, _refine(expression, value, result: true)),
+        _visit(elseNode, _refine(expression, value, result: false)),
+      ]);
+    }
+    final CaseClause(guardedPattern: GuardedPattern(:pattern, :whenClause)) = caseClause;
+    // The guard only runs when the pattern matches, so a failed match skips its check.
+    final failed = _join([
+      if (!_matchesAll(pattern)) value,
+      if (whenClause != null) _refine(whenClause.expression, _visit(whenClause.expression, value), result: false),
+    ]);
+    return _join([_visit(thenNode, _guard(whenClause, value)), _visit(elseNode, failed)]);
   }
 
   bool? _guard(WhenClause? clause, bool? state) =>
@@ -185,10 +194,12 @@ class _Flow {
   bool _isCatchAll(SwitchMember member) =>
       member is SwitchPatternCase &&
       member.guardedPattern.whenClause == null &&
-      switch (member.guardedPattern.pattern) {
-        WildcardPattern(:final type) || DeclaredVariablePattern(:final type) => type == null,
-        _ => false,
-      };
+      _matchesAll(member.guardedPattern.pattern);
+
+  bool _matchesAll(DartPattern pattern) => switch (pattern) {
+    WildcardPattern(:final type) || DeclaredVariablePattern(:final type) => type == null,
+    _ => false,
+  };
 
   bool? _statements(Iterable<Statement> statements, bool? state) =>
       statements.fold(state, (current, statement) => _visit(statement, current));

@@ -605,4 +605,138 @@ class C extends Cubit<int> {
   }
 }
 ''');
+
+  Future<void> test_ifCaseGuard_noLint() => check(r'''
+import 'package:bloc/bloc.dart';
+
+Future<int?> load() async => 1;
+
+Future<bool> isValid(int value) async => true;
+
+class C extends Cubit<int> {
+  C() : super(0);
+
+  Future<void> f(int? value) async {
+    if (await load() case final x? when !isClosed) emit(x);
+  }
+}
+''');
+
+  Future<void> test_ifCaseWithoutGuard() => check(r'''
+import 'package:bloc/bloc.dart';
+
+Future<int?> load() async => 1;
+
+Future<bool> isValid(int value) async => true;
+
+class C extends Cubit<int> {
+  C() : super(0);
+
+  Future<void> f(int? value) async {
+    if (await load() case final x?) [!emit!](x);
+  }
+}
+''');
+
+  Future<void> test_awaitInIfCaseGuard() => check(r'''
+import 'package:bloc/bloc.dart';
+
+Future<int?> load() async => 1;
+
+Future<bool> isValid(int value) async => true;
+
+class C extends Cubit<int> {
+  C() : super(0);
+
+  Future<void> f(int? value) async {
+    if (value case final x? when await isValid(x)) [!emit!](x);
+  }
+}
+''');
+
+  Future<void> test_ifCaseGuardElse() => check(r'''
+import 'package:bloc/bloc.dart';
+
+Future<int?> load() async => 1;
+
+Future<bool> isValid(int value) async => true;
+
+class C extends Cubit<int> {
+  C() : super(0);
+
+  Future<void> f(int? value) async {
+    if (await load() case final x? when !isClosed) {
+      emit(x);
+    } else {
+      [!emit!](0);
+    }
+  }
+}
+''');
+
+  Future<void> test_afterIfCaseGuardReturns() => check(r'''
+import 'package:bloc/bloc.dart';
+
+Future<int?> load() async => 1;
+
+Future<bool> isValid(int value) async => true;
+
+class C extends Cubit<int> {
+  C() : super(0);
+
+  Future<void> f(int? value) async {
+    if (await load() case final x? when isClosed) return;
+    [!emit!](1);
+  }
+}
+''');
+
+  Future<void> test_afterCatchAllIfCaseGuardReturns_noLint() => check(r'''
+import 'package:bloc/bloc.dart';
+
+Future<int?> load() async => 1;
+
+Future<bool> isValid(int value) async => true;
+
+class C extends Cubit<int> {
+  C() : super(0);
+
+  Future<void> f(int? value) async {
+    if (await load() case final x when isClosed) return;
+    emit(1);
+  }
+}
+''');
+
+  Future<void> test_ifCaseGuardInCollection_noLint() => check(r'''
+import 'package:bloc/bloc.dart';
+
+Future<int?> load() async => 1;
+
+Future<bool> isValid(int value) async => true;
+
+class C extends Cubit<int> {
+  C() : super(0);
+
+  Future<void> f(int? value) async {
+    print([if (await load() case final x? when !isClosed) emit(x)]);
+  }
+}
+''');
+
+  Future<void> test_awaitInIfCaseGuardInCollection() => check(r'''
+import 'package:bloc/bloc.dart';
+
+Future<int?> load() async => 1;
+
+Future<bool> isValid(int value) async => true;
+
+class C extends Cubit<int> {
+  C() : super(0);
+
+  Future<void> f(int? value) async {
+    print([if (value case final x? when await isValid(x)) [!emit!](x)]);
+  }
+}
+''');
 }
