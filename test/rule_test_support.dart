@@ -10,6 +10,7 @@ abstract class ApadmiRuleTest extends AnalysisRuleTest {
       ..addFile('lib/widget_previews.dart', _previews);
     newPackage('material_ui').addFile('lib/material_ui.dart', _materialUi);
     newPackage('cupertino_ui').addFile('lib/cupertino_ui.dart', 'class CupertinoButton {}');
+    newPackage('bloc').addFile('lib/bloc.dart', _bloc);
     newPackage('logging').addFile('lib/logging.dart', _logging);
     super.setUp();
   }
@@ -98,6 +99,23 @@ base class Preview {
 
 abstract base class MultiPreview {
   const MultiPreview();
+}
+''';
+
+const _bloc = '''
+abstract class BlocBase<S> {
+  BlocBase(this.state);
+  S state;
+  bool get isClosed => false;
+  void emit(S state) {}
+}
+
+abstract class Cubit<S> extends BlocBase<S> {
+  Cubit(super.state);
+}
+
+abstract class Bloc<E, S> extends BlocBase<S> {
+  Bloc(super.state);
 }
 ''';
 

@@ -6,6 +6,8 @@ import 'package:analyzer/dart/element/type.dart';
 /// Packages that provide the Flutter widgets, including the standalone Material and Cupertino packages.
 const flutterPackages = {'flutter', 'material_ui', 'cupertino_ui'};
 
+const blocPackages = {'bloc'};
+
 const loggingPackages = {'logging'};
 
 /// The name of the package that declares [element], or null for `dart:` libraries and files outside a package.
