@@ -38,4 +38,10 @@ import 'package:flutter/widgets.dart';
 
 Widget f() => Image.asset('a');
 ''');
+
+  Future<void> test_nullBuilders() => check(r'''
+import 'package:flutter/widgets.dart';
+
+Widget f() => [!Image.network!]('a', loadingBuilder: null, errorBuilder: null);
+''');
 }

@@ -19,6 +19,12 @@ String? packageOf(Element? element) {
 /// Whether the compiler requires every case of [element] to be handled in a switch.
 bool isEnumOrSealed(Element? element) => element is EnumElement || element is ClassElement && element.isSealed;
 
+/// Whether [pattern] matches every value, like `_` or `final x`.
+bool matchesAll(DartPattern pattern) => switch (pattern) {
+  WildcardPattern(:final type) || DeclaredVariablePattern(:final type) => type == null,
+  _ => false,
+};
+
 /// Whether [type] is, or is a subtype of, the class [name] declared in one of [packages].
 bool isOrExtends(DartType? type, String name, Set<String> packages) {
   if (type is! InterfaceType) {
@@ -38,10 +44,12 @@ bool isLogger(DartType? type) => isOrExtends(type, 'Logger', loggingPackages);
 
 /// Reads arguments by their tokens, because the class for named arguments differs between analyzer 12 and 13.
 extension ArgumentListExtensions on ArgumentList {
+  /// The value of the argument [name], or null if it's missing or a literal `null`.
   Expression? named(String name) {
     for (final AstNode argument in arguments) {
       if (_nameOf(argument) == name) {
-        return argument.childEntities.whereType<Expression>().lastOrNull;
+        final value = argument.childEntities.whereType<Expression>().lastOrNull;
+        return value is NullLiteral ? null : value;
       }
     }
     return null;

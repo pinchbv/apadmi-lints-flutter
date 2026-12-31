@@ -70,4 +70,22 @@ import 'package:flutter/widgets.dart';
 
 Widget f() => Semantics(label: 'Close', child: IconButton(icon: Icon(1)));
 ''');
+
+  Future<void> test_nullTooltip() => check(r'''
+import 'package:flutter/widgets.dart';
+
+Widget f() => [!IconButton!](icon: Icon(1), tooltip: null);
+''');
+
+  Future<void> test_nullSemanticsLabel() => check(r'''
+import 'package:flutter/widgets.dart';
+
+Widget f() => Semantics(label: null, child: [!IconButton!](icon: Icon(1)));
+''');
+
+  Future<void> test_nullableTooltip_noLint() => check(r'''
+import 'package:flutter/widgets.dart';
+
+Widget f(String? tooltip) => IconButton(icon: Icon(1), tooltip: tooltip);
+''');
 }
